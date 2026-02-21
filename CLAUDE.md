@@ -38,7 +38,44 @@ pnpm test:watch
 
 # Lint
 pnpm lint
+
+# --- Supabase / Database ---
+
+# Generate TypeScript types from the local Supabase DB schema
+# Requires Supabase to be running (supabase start)
+pnpm gen-types
+
+# Generate a migration file from the diff between supabase/schemas/ and the current local DB.
+# Run this after editing any file in supabase/schemas/.
+# <name> should be a short snake_case description, e.g. "init_schema" or "add_share_token"
+pnpm db:diff <name>
+
+# Reset local DB: drops everything, re-applies all migrations, runs seed
+pnpm db:reset
 ```
+
+## Git Commits
+
+- Use **Conventional Commits**: `type(scope): description`
+  - Common types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `style`
+  - Scope is optional but recommended (e.g., `feat(db)`, `fix(calculations)`)
+- Commits must be **atomic**: each commit does one thing and groups only related changes
+  - DB schema changes → one commit
+  - TypeScript types → one commit
+  - A new component + its test → one commit
+  - Never mix unrelated concerns (e.g., a bug fix and a refactor) in the same commit
+
+## Plans
+
+Feature plans live in `plans/`, one file per milestone, numbered in order:
+
+```
+plans/
+  01-mvp.md          ← active
+  02-<next>.md       ← future
+```
+
+When starting a new feature cycle, create the next numbered file in `plans/`.
 
 ## Architecture
 
@@ -61,3 +98,47 @@ pnpm lint
 - Shared types in `src/types/`
 - Path alias `@/*` maps to `src/*`
 - Vitest for unit/integration tests with jsdom environment
+
+### Prefixed Primary Keys
+
+Every table uses a primary key named `<table>_id` (not just `id`). This makes joins with the `USING` keyword unambiguous and keeps column names self-documenting.
+
+```sql
+-- correct
+create table public.bills (
+  bill_id uuid primary key default gen_random_uuid(),
+  ...
+);
+
+-- wrong — too generic
+create table public.bills (
+  id uuid primary key ...
+);
+```
+
+TypeScript row types (generated from the DB) will therefore expose `bill_id`, `item_id`, `person_id`, etc. — never a bare `id`.
+
+### Supabase Declarative Schema
+
+Schema is managed declaratively via SQL files in `supabase/schemas/`, numbered for load order:
+
+```
+supabase/schemas/
+  01_tables.sql       — table definitions
+  02_constraints.sql  — unique indexes, check constraints, FK indexes
+  03_rls.sql          — Row-Level Security policies
+```
+
+`supabase/config.toml` → `[db.migrations].schema_paths` points to these files so the Supabase CLI treats them as the source of truth.
+
+**Workflow for schema changes:**
+
+1. Edit the relevant file(s) in `supabase/schemas/`
+2. Generate a migration: `pnpm db:diff <name>`
+   - This diffs the schema files against the local DB and writes a migration to `supabase/migrations/`
+3. Reset local DB to verify the migration applies cleanly: `pnpm db:reset`
+4. Regenerate TypeScript types: `pnpm gen-types`
+
+Migration files in `supabase/migrations/` are committed to git and deployed to production via `supabase db push`.
+
+> **Note:** RLS policies may not be captured by `supabase db diff` (limitation of the `migra` differ). If RLS changes are not included in the generated migration, add them manually to the migration file.
