@@ -14,12 +14,12 @@
 ## Progress
 
 ```
-[Initialization] ████████████░░░░░░░  60%
+[Initialization] ████████████████░░░  80%
   ✅ PROJECT.md
   ✅ config.json
   ✅ codebase map (.planning/codebase/)
-  ❌ Research (.planning/research/ — empty, rate limit hit)
-  ❌ REQUIREMENTS.md
+  ⏭  Research (skipped — rate limit hit twice)
+  ✅ REQUIREMENTS.md (27 v1 requirements, 7 categories)
   ❌ ROADMAP.md
 ```
 
@@ -43,6 +43,6 @@ _(none)_
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Research step — 4 parallel agents spawned (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md) but all hit rate limit before writing
+Stopped at: REQUIREMENTS.md written (27 v1 requirements across 7 categories). ROADMAP.md not yet created.
 Resume file: none
-Next: Either re-run research or skip to requirements+roadmap
+Next: Spawn roadmapper agent to create ROADMAP.md, then write STATE.md with full phase list
