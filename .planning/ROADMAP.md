@@ -30,7 +30,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Given a bill subtotal and tip percentage, the calculation layer produces the correct proportional tip share per person (including integer remainder handling)
   3. Currency formatting is handled by a single utility function; changing locale requires editing one file
   4. All calculation logic has passing unit tests
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [ ] 01-01-PLAN.md — TDD: calculatePersonSubtotals, calculateTipShares, formatCurrency with unit tests
 
 ### Phase 2: Bill Persistence
 **Goal**: Users can create, view, and delete bills that are stored in Supabase and accessible by URL
@@ -95,7 +98,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Calculation Foundation | 0/TBD | Not started | - |
+| 1. Calculation Foundation | 0/1 | Not started | - |
 | 2. Bill Persistence | 0/TBD | Not started | - |
 | 3. Item Entry | 0/TBD | Not started | - |
 | 4. People and Assignments | 0/TBD | Not started | - |
