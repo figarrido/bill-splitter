@@ -85,33 +85,33 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BILL-01 | Phase 3 | Pending |
+| BILL-01 | Phase 2 | Pending |
 | BILL-02 | Phase 6 | Pending |
-| BILL-03 | Phase 3 | Pending |
-| BILL-04 | Phase 3 | Pending |
-| ITEM-01 | Phase 4 | Pending |
-| ITEM-02 | Phase 1 + Phase 4 | Pending |
-| ITEM-03 | Phase 4 | Pending |
-| ITEM-04 | Phase 4 | Pending |
-| ITEM-05 | Phase 4 | Pending |
-| ITEM-06 | Phase 4 | Pending |
-| ITEM-07 | Phase 4 | Pending |
-| ITEM-08 | Phase 4 | Pending |
-| PEPL-01 | Phase 5 | Pending |
-| PEPL-02 | Phase 5 | Pending |
-| PEPL-03 | Phase 5 | Pending |
-| ASGN-01 | Phase 5 | Pending |
-| ASGN-02 | Phase 5 | Pending |
-| ASGN-03 | Phase 2 | Pending |
-| TIP-01 | Phase 1 + Phase 3 | Pending |
-| TIP-02 | Phase 4 | Pending |
-| TIP-03 | Phase 2 | Pending |
-| SUMM-01 | Phase 6 | Pending |
-| SUMM-02 | Phase 6 | Pending |
-| SUMM-03 | Phase 6 | Pending |
-| SUMM-04 | Phase 5 | Pending |
-| CURR-01 | Phase 4 | Pending |
-| CURR-02 | Phase 4 | Pending |
+| BILL-03 | Phase 2 | Pending |
+| BILL-04 | Phase 2 | Pending |
+| ITEM-01 | Phase 3 | Pending |
+| ITEM-02 | Phase 3 | Pending |
+| ITEM-03 | Phase 3 | Pending |
+| ITEM-04 | Phase 3 | Pending |
+| ITEM-05 | Phase 3 | Pending |
+| ITEM-06 | Phase 3 | Pending |
+| ITEM-07 | Phase 3 | Pending |
+| ITEM-08 | Phase 3 | Pending |
+| PEPL-01 | Phase 4 | Pending |
+| PEPL-02 | Phase 4 | Pending |
+| PEPL-03 | Phase 4 | Pending |
+| ASGN-01 | Phase 4 | Pending |
+| ASGN-02 | Phase 4 | Pending |
+| ASGN-03 | Phase 1 | Pending |
+| TIP-01 | Phase 2 | Pending |
+| TIP-02 | Phase 3 | Pending |
+| TIP-03 | Phase 1 | Pending |
+| SUMM-01 | Phase 5 | Pending |
+| SUMM-02 | Phase 5 | Pending |
+| SUMM-03 | Phase 5 | Pending |
+| SUMM-04 | Phase 4 | Pending |
+| CURR-01 | Phase 2 | Pending |
+| CURR-02 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 27 total
@@ -120,4 +120,4 @@
 
 ---
 *Requirements defined: 2026-02-24*
-*Last updated: 2026-02-24 after initial definition*
+*Last updated: 2026-02-24 — traceability updated to match ROADMAP.md phase numbering*

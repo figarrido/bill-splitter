@@ -2,47 +2,62 @@
 
 ## Project Reference
 
-**Building:** Bill splitter web app — keyboard-driven item entry, proportional tip, assignment matrix, per-person totals
-**Core Value:** Bill entry feels effortless — fast enough that 10 items takes no longer than reading the physical receipt
+See: .planning/PROJECT.md (updated 2026-02-24)
+
+**Core value:** Bill entry feels effortless — fast enough that 10 items takes no longer than reading the physical receipt
+**Current focus:** Phase 1 — Calculation Foundation
 
 ## Current Position
 
-**Stage:** Initialization — mid-flow (research step interrupted)
-**Phase:** Pre-roadmap — no ROADMAP.md yet
-**Status:** Blocked — research agents hit rate limit, no research files written
+Phase: 1 of 6 (Calculation Foundation)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-02-24 — ROADMAP.md created (6 phases, 27 v1 requirements mapped)
 
-## Progress
+Progress: [░░░░░░░░░░] 0%
 
-```
-[Initialization] ████████████████░░░  80%
-  ✅ PROJECT.md
-  ✅ config.json
-  ✅ codebase map (.planning/codebase/)
-  ⏭  Research (skipped — rate limit hit twice)
-  ✅ REQUIREMENTS.md (27 v1 requirements, 7 categories)
-  ❌ ROADMAP.md
-```
+## Performance Metrics
 
-## Recent Decisions
+**Velocity:**
+- Total plans completed: 0
+- Average duration: -
+- Total execution time: -
 
-- **CLP-first currency** — whole-number prices, extensible to other currencies later
-- **Tip: proportional** — each person pays tip proportional to their subtotal
-- **Item deduplication** — same name + price → increment quantity instead of new row
-- **No auth** — share_token UUID in URL is sufficient for MVP
-- **Payer tracking deferred** — v2 feature; v1 just shows totals owed
+**By Phase:**
 
-## Blockers
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
 
-- Research agents hit rate limit (4am Santiago reset) — research files were not written
-- Options: re-run research now, or skip research and go straight to REQUIREMENTS.md + ROADMAP.md
+**Recent Trend:**
+- Last 5 plans: -
+- Trend: -
 
-## Pending Todos
+*Updated after each plan completion*
 
-_(none)_
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- Prices stored as integers (cents) — eliminates floating-point rounding; CLP has no fractional unit so price_cents = peso amount
+- Tip is proportional — heavier eaters pay more tip; `(person_subtotal / bill_subtotal) × tip_amount`
+- Integer remainder in equal splits goes to first person alphabetically (deterministic)
+- Item deduplication by name+price — speeds up entry for repeated items
+- No auth — share_token UUID in URL is sufficient for MVP
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+None yet.
 
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: REQUIREMENTS.md written (27 v1 requirements across 7 categories). ROADMAP.md not yet created.
-Resume file: none
-Next: Spawn roadmapper agent to create ROADMAP.md, then write STATE.md with full phase list
+Stopped at: ROADMAP.md written. 6 phases, 27/27 v1 requirements mapped. Ready to plan Phase 1.
+Resume file: None
