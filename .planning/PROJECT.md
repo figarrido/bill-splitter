@@ -39,9 +39,11 @@ The bill entry must feel effortless — keyboard-driven flow so fast that fillin
 
 ### Active
 
-<!-- Next milestone targets — define in /gsd:new-milestone -->
+<!-- Current scope: v1.1 Item Breakdown in Summary -->
 
-*(To be defined — start with `/gsd:new-milestone`)*
+- [ ] Person cards in summary are collapsible — user can expand to see their assigned items
+- [ ] Expanded view shows each item with full price and per-person share (e.g. $10,000 ÷ 2 = $5,000)
+- [ ] Shared items display names of other assignees (e.g. "shared with Ana, Luis")
 
 ### Out of Scope
 
@@ -97,5 +99,14 @@ The bill entry must feel effortless — keyboard-driven flow so fast that fillin
 | Enter on name input = Enter on price input | Identical handler — no bespoke logic needed | ✓ Good — guard for empty name already existed, Phase 7 |
 | Phase 8 dead-code cleanup scope | Remove only confirmed dead code; pre-existing lint errors out of scope | ✓ Good — targeted, zero regressions |
 
+## Current Milestone: v1.1 Item Breakdown in Summary
+
+**Goal:** Surface per-item detail inside the read-only summary so each participant can see exactly what they're paying for.
+
+**Target features:**
+- Collapsible person cards (accordion) in summary view
+- Per-item line showing full price + individual share
+- Shared-item attribution (names of other assignees)
+
 ---
-*Last updated: 2026-03-03 after v1.0 milestone*
+*Last updated: 2026-03-03 after v1.1 milestone start*
