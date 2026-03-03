@@ -40,18 +40,21 @@ export type Database = {
           created_at: string
           name: string
           share_token: string
+          tip_percentage: number
         }
         Insert: {
           bill_id?: string
           created_at?: string
           name: string
           share_token?: string
+          tip_percentage?: number
         }
         Update: {
           bill_id?: string
           created_at?: string
           name?: string
           share_token?: string
+          tip_percentage?: number
         }
         Relationships: []
       }
@@ -92,6 +95,7 @@ export type Database = {
           item_id: string
           name: string
           price_cents: number
+          quantity: number
         }
         Insert: {
           bill_id: string
@@ -99,6 +103,7 @@ export type Database = {
           item_id?: string
           name: string
           price_cents?: number
+          quantity?: number
         }
         Update: {
           bill_id?: string
@@ -106,6 +111,7 @@ export type Database = {
           item_id?: string
           name?: string
           price_cents?: number
+          quantity?: number
         }
         Relationships: [
           {

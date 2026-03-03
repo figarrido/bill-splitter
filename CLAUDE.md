@@ -65,23 +65,13 @@ pnpm db:reset
   - A new component + its test → one commit
   - Never mix unrelated concerns (e.g., a bug fix and a refactor) in the same commit
 
-## Plans
-
-Feature plans live in `plans/`, one file per milestone, numbered in order:
-
-```
-plans/
-  01-mvp.md          ← active
-  02-<next>.md       ← future
-```
-
-When starting a new feature cycle, create the next numbered file in `plans/`.
-
 ## Architecture
 
 - **App Router**: Routes live in `src/app/`
 - **Components**: Reusable UI components in `src/components/` (shadcn/ui components in `src/components/ui/`)
-- **Lib**: Utilities and clients in `src/lib/` (Supabase client, shadcn utils)
+- **Actions**: Server actions in `src/actions/` (data-access functions using Supabase)
+- **Utils**: Pure utility functions in `src/utils/` (calculations, formatting — no side effects)
+- **Lib**: External service clients in `src/lib/` (Supabase client `supabase.ts`, shadcn `utils.ts`)
 - **Types**: Shared TypeScript types in `src/types/`
 - **Tests**: Co-located with source using `*.test.ts(x)` naming, setup in `src/test/`
 

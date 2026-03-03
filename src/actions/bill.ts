@@ -1,0 +1,147 @@
+'use server';
+
+import { supabase } from '@/lib/supabase';
+import type { ActionResult, Bill } from '@/types/index';
+
+/**
+ * Creates a new bill with the given name.
+ * share_token and tip_percentage use DB defaults.
+ */
+export async function createBill(name: string): Promise<ActionResult<Bill>> {
+  try {
+    const { data, error } = await supabase
+      .from('bills')
+      .insert({ name })
+      .select()
+      .single();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Fetches a bill by its share token (the URL-safe identifier).
+ * Returns an error if no bill matches the token.
+ */
+export async function getBillByShareToken(shareToken: string): Promise<ActionResult<Bill>> {
+  try {
+    const { data, error } = await supabase
+      .from('bills')
+      .select()
+      .eq('share_token', shareToken)
+      .single();
+
+    if (error) {
+      // PGRST116 = "The result contains 0 rows" (not found)
+      if (error.code === 'PGRST116') {
+        return { ok: false, error: 'Bill not found' };
+      }
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Updates the name of a bill identified by billId.
+ * Validates that name is non-empty before hitting Supabase.
+ */
+export async function updateBillName(billId: string, name: string): Promise<ActionResult<Bill>> {
+  if (!name.trim()) {
+    return { ok: false, error: 'Name cannot be empty' };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('bills')
+      .update({ name })
+      .eq('bill_id', billId)
+      .select()
+      .single();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Updates the tip percentage of a bill identified by billId.
+ * Validates that tipPercentage is a non-negative integer between 0 and 100.
+ */
+export async function updateBillTip(billId: string, tipPercentage: number): Promise<ActionResult<Bill>> {
+  if (!Number.isInteger(tipPercentage) || tipPercentage < 0 || tipPercentage > 100) {
+    return { ok: false, error: 'Tip must be 0-100' };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('bills')
+      .update({ tip_percentage: tipPercentage })
+      .eq('bill_id', billId)
+      .select()
+      .single();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Returns all bills ordered by most recently created first.
+ */
+export async function listBills(): Promise<ActionResult<Bill[]>> {
+  try {
+    const { data, error } = await supabase
+      .from('bills')
+      .select()
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data: data ?? [] };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Deletes a bill identified by billId.
+ * Cascade deletes items, people, and item_people via DB constraints.
+ */
+export async function deleteBill(billId: string): Promise<ActionResult<null>> {
+  try {
+    const { error } = await supabase
+      .from('bills')
+      .delete()
+      .eq('bill_id', billId);
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, data: null };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}

@@ -1,0 +1,121 @@
+'use client';
+
+import { X } from 'lucide-react';
+import { useState } from 'react';
+
+import { addPerson, deletePerson } from '@/actions/person';
+
+import type { Person } from '@/types/index';
+
+interface PeopleSectionProps {
+  billId: string;
+  people: Person[];
+  onAdd: (person: Person) => void;
+  onRemove: (personId: string) => void;
+}
+
+export default function PeopleSection({ billId, people, onAdd, onRemove }: PeopleSectionProps) {
+  const [nameInput, setNameInput] = useState('');
+  const [error, setError] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  async function handleAdd() {
+    const trimmedName = nameInput.trim();
+    if (!trimmedName) {
+      setError('Name cannot be empty');
+      return;
+    }
+
+    setAdding(true);
+    setError('');
+
+    try {
+      const result = await addPerson(billId, trimmedName);
+      if (result.ok) {
+        onAdd(result.data);
+        setNameInput('');
+        setError('');
+      } else {
+        setError(result.error);
+      }
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleRemove(personId: string) {
+    setRemovingId(personId);
+    try {
+      const result = await deletePerson(personId);
+      if (result.ok) {
+        onRemove(personId);
+      } else {
+        console.error('Failed to remove person:', result.error);
+      }
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="text-sm font-medium text-zinc-700 mb-3">People</h2>
+
+      {/* Pill list — only shown when people.length > 0 */}
+      {people.length > 0 ? (
+        <div className="flex flex-wrap gap-2 mb-3">
+          {people.map((person) => (
+            <span
+              key={person.person_id}
+              className="flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-700"
+            >
+              {person.name}
+              <button
+                aria-label={`Remove ${person.name}`}
+                className="ml-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-50"
+                disabled={removingId === person.person_id}
+                type="button"
+                onClick={() => void handleRemove(person.person_id)}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {/* Add form */}
+      <div className="flex gap-2">
+        <input
+          className="flex-1 rounded border border-zinc-300 px-2 py-1 text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+          disabled={adding}
+          placeholder="Participant name"
+          type="text"
+          value={nameInput}
+          onChange={(e) => {
+            setNameInput(e.target.value);
+            setError('');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void handleAdd();
+            }
+          }}
+        />
+        <button
+          className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+          disabled={adding}
+          type="button"
+          onClick={() => void handleAdd()}
+        >
+          {adding ? 'Adding\u2026' : 'Add'}
+        </button>
+      </div>
+
+      {/* Inline error */}
+      {error ? <p className="mt-1 text-sm text-red-600">{error}</p> : null}
+    </section>
+  );
+}

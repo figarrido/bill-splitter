@@ -35,18 +35,6 @@ export type PersonTotal = {
   total_cents: number;
 };
 
-/**
- * Full computed summary for a bill.
- * `has_unassigned_items` is true when at least one item has no assignees.
- */
-export type BillSummary = {
-  bill: Bill;
-  people: Person[];
-  items: ItemWithAssignees[];
-  totals: PersonTotal[];
-  has_unassigned_items: boolean;
-};
-
 // ---------------------------------------------------------------------------
 // Form / action input types
 // ---------------------------------------------------------------------------
@@ -65,6 +53,7 @@ export type UpdateItemInput = {
   item_id: string;
   name?: string;
   price_cents?: number;
+  quantity?: number;
 };
 
 export type AddPersonInput = {
