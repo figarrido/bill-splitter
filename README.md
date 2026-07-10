@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bill Splitter
+
+Split a restaurant or bar bill **by item — fast.**
+
+Entering items is keyboard-driven: type a name, `Tab` to the price, `Enter` to
+save and open a fresh row. Assign each item to the people who shared it, add a
+tip, and share a read-only summary link — no login required. Built for the
+common case where one person pays the whole bill upfront and needs to know what
+everyone owes.
+
+CLP-first: prices are whole numbers (no decimals). Currency is a one-line change
+in `src/utils/calculations.ts` (`LOCALE` / `CURRENCY`).
+
+## Features
+
+- **Keyboard-driven item entry** — `Tab`/`Enter` flow; typing the same
+  name + price again increments quantity instead of adding a duplicate row.
+- **Live totals while editing** — running subtotal, tip, and total pinned in a
+  sticky footer so you can check your input against the paper receipt.
+- **Per-item assignment** — add participants by name, then toggle chips to
+  assign each item to one or more of them; splits equally among assignees.
+- **Proportional tip** — percentage-based (default 10%), distributed by each
+  person's subtotal so heavier orders carry more of the tip.
+- **Unassigned-item guard** — items with no one assigned are flagged with a
+  warning so nothing falls through the cracks.
+- **Shareable summary** — read-only per-person breakdown at a `share_token`
+  URL; copy the link with one click.
+- **Recent bills** — home page lists your bills; delete cascades items,
+  people, and assignments.
+
+## Tech Stack
+
+- **Next.js 16** (App Router) + **React 19**
+- **TypeScript**
+- **Tailwind CSS 4** + **shadcn/ui** (Radix primitives)
+- **Supabase** (PostgreSQL)
+- **Vitest** for unit tests
+- **pnpm**
 
 ## Getting Started
 
-First, run the development server:
+**Prerequisites:** Node 22+, pnpm, and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. Install dependencies
+pnpm install
+
+# 2. Start local Supabase (prints your local API URL + anon key)
+supabase start
+
+# 3. Create your env file and paste in the anon key from step 2
+cp .env.local.example .env.local
+
+# 4. Apply migrations to the local database
+pnpm db:reset
+
+# 5. (Optional) Regenerate TypeScript types from the schema
+pnpm gen-types
+
+# 6. Run the dev server
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev            # dev server
+pnpm build          # production build
+pnpm test           # run tests once
+pnpm test:watch     # tests in watch mode
+pnpm lint           # eslint
 
-## Learn More
+pnpm db:reset       # drop, re-apply all migrations, reseed local DB
+pnpm db:diff <name> # generate a migration from supabase/schemas/ changes
+pnpm gen-types      # regenerate src/types/database.types.ts
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  actions/     server actions — Supabase data access (bill, item, person)
+  app/         App Router routes:
+                 /                          home / recent bills
+                 /bills/[share_token]        read-only summary
+                 /bills/[share_token]/edit   editor
+  components/  React components (shadcn/ui in components/ui/)
+  lib/         Supabase client + shadcn utils
+  utils/       pure calculation & formatting functions
+  types/       shared types + generated database.types.ts
+supabase/
+  schemas/     declarative SQL — source of truth (tables, constraints, RLS)
+  migrations/  generated from schema diffs; committed and deployed
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Further Reading
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **[CLAUDE.md](./CLAUDE.md)** — conventions, architecture, and the declarative
+  schema workflow.
+- **[.planning/](./.planning/)** — roadmap, milestones, and design docs.
