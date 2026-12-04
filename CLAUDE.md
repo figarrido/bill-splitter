@@ -42,11 +42,11 @@ pnpm lint
 # --- Supabase / Database ---
 
 # Generate TypeScript types from the local Supabase DB schema
-# Requires Supabase to be running (supabase start)
+# Requires Supabase to be running (pnpm exec supabase start)
 pnpm gen-types
 
-# Generate a migration file from the diff between supabase/schemas/ and the current local DB.
-# Run this after editing any file in supabase/schemas/.
+# Generate a migration file from the diff between supabase/schemas/ and supabase/migrations/
+# (`supabase db schema declarative sync`, pg-delta engine). Run this after editing any file in supabase/schemas/.
 # <name> should be a short snake_case description, e.g. "init_schema" or "add_share_token"
 pnpm db:diff <name>
 
@@ -119,16 +119,16 @@ supabase/schemas/
   03_rls.sql          — Row-Level Security policies
 ```
 
-`supabase/config.toml` → `[db.migrations].schema_paths` points to these files so the Supabase CLI treats them as the source of truth.
+`supabase/schemas/` is the default declarative schema directory for the CLI v3 pg-delta engine, so `supabase db schema declarative sync` treats these files as the source of truth.
 
 **Workflow for schema changes:**
 
 1. Edit the relevant file(s) in `supabase/schemas/`
 2. Generate a migration: `pnpm db:diff <name>`
-   - This diffs the schema files against the local DB and writes a migration to `supabase/migrations/`
+   - This diffs the schema files against the migrations baseline and writes a migration to `supabase/migrations/`
 3. Reset local DB to verify the migration applies cleanly: `pnpm db:reset`
 4. Regenerate TypeScript types: `pnpm gen-types`
 
-Migration files in `supabase/migrations/` are committed to git and deployed to production via `supabase db push`.
+Migration files in `supabase/migrations/` are committed to git and deployed to production via `supabase db push --remote` (CLI v3 targets the local stack unless you pass `--remote`).
 
-> **Note:** RLS policies may not be captured by `supabase db diff` (limitation of the `migra` differ). If RLS changes are not included in the generated migration, add them manually to the migration file.
+> **Note:** Check that RLS policy changes made it into the generated migration. The old `migra` differ dropped them; pg-delta should include them, but verify before committing.
