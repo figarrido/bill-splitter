@@ -53,8 +53,11 @@ export default function ItemList({
     onUnassignedChange?.(unassignedCount);
   }, [items, people, onUnassignedChange]);
 
-  // When people list changes, filter out stale assignee_ids for removed people
-  useEffect(() => {
+  // When people list changes, filter out stale assignee_ids for removed people.
+  // Adjusts state during render instead of in an effect, so it doesn't trigger a cascading render.
+  const [prevPeople, setPrevPeople] = useState(people);
+  if (people !== prevPeople) {
+    setPrevPeople(people);
     const personIdSet = new Set(people.map((p) => p.person_id));
     setItems((prev) =>
       prev.map((item) => ({
@@ -62,7 +65,7 @@ export default function ItemList({
         assignee_ids: item.assignee_ids.filter((id) => personIdSet.has(id)),
       })),
     );
-  }, [people]);
+  }
 
   // Computed footer values (always-derived, no extra state)
   const subtotalCents = items.reduce((sum, i) => sum + i.price_cents * i.quantity, 0);
