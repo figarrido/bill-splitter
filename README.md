@@ -39,16 +39,16 @@ in `src/utils/calculations.ts` (`LOCALE` / `CURRENCY`).
 
 ## Getting Started
 
-**Prerequisites:** Node 22+, pnpm, and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
+**Prerequisites:** Node 22+ and pnpm. The [Supabase CLI](https://supabase.com/docs/guides/local-development) (v3) is a dev dependency, so `pnpm install` brings it. Local Supabase runs on its experimental stack backend: each worktree/branch gets its own database and ports, using Docker if it's running and native processes otherwise.
 
 ```bash
 # 1. Install dependencies
 pnpm install
 
-# 2. Start local Supabase (prints your local API URL + anon key)
-supabase start
+# 2. Start local Supabase (prints your local API URL + keys)
+pnpm exec supabase start
 
-# 3. Create your env file and paste in the anon key from step 2
+# 3. Create your env file and paste in the URL + anon key from `pnpm exec supabase status --env`
 cp .env.local.example .env.local
 
 # 4. Apply migrations to the local database
@@ -73,7 +73,7 @@ pnpm test:watch     # tests in watch mode
 pnpm lint           # eslint
 
 pnpm db:reset       # drop, re-apply all migrations, reseed local DB
-pnpm db:diff <name> # generate a migration from supabase/schemas/ changes
+pnpm db:diff <name> # generate a migration from supabase/schemas/ changes (declarative sync)
 pnpm gen-types      # regenerate src/types/database.types.ts
 ```
 
