@@ -16,7 +16,7 @@ function makePerson(name: string, person_id: string): Person {
     name,
     bill_id: "bill-1",
     created_at: "2026-01-01T00:00:00Z",
-  } as Person;
+  };
 }
 
 function makeItem(
@@ -32,7 +32,7 @@ function makeItem(
     quantity,
     created_at: "2026-01-01T00:00:00Z",
     assignee_ids,
-  } as ItemWithAssignees;
+  };
 }
 
 // People with UUIDs in NON-alphabetical order by UUID, but names sorted alphabetically:
