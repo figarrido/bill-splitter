@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { money, transfer } from "./data";
 
-export default function CopyTransfer({ amount, className }: { amount?: number; className: string }) {
+export default function CopyTransfer({ amount, className, label = "Copiar datos para transferir" }: { amount?: number; className: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     const lines = transfer.map(([k, v]) => `${k}: ${v}`);
@@ -17,7 +17,7 @@ export default function CopyTransfer({ amount, className }: { amount?: number; c
   return (
     <button className={`flex min-h-12 items-center justify-center gap-2 font-semibold ${className}`} type="button" onClick={() => void copy()}>
       {copied ? <Check size={18} /> : <Copy size={18} />}
-      {copied ? "Datos copiados" : "Copiar datos para transferir"}
+      {copied ? "Copiados" : label}
     </button>
   );
 }

@@ -1,6 +1,10 @@
 // A, "La boleta": the bill itself is the page. Tapping a name marks what that person had.
+// Felipe's note: on a phone nothing showed that the amount changed. A1 keeps it in a bar at the bottom;
+// A2 puts it at the top of the receipt, right under the names.
+import { Check } from "lucide-react";
+
 import CopyTransfer from "./CopyTransfer";
-import { bill, billDiscount, items, money, participants, payer, shares, subtotal, tip, total, transfer } from "./data";
+import { bill, billDiscount, items, money, participants, payer, pending, type Share, shares, subtotal, tip, total, transfer } from "./data";
 import type { ViewProps } from "./Prototype";
 
 const names = (units: Record<string, number>) =>
@@ -8,11 +12,30 @@ const names = (units: Record<string, number>) =>
     ? "Todos"
     : participants.filter((p) => units[p.id]).map((p) => (units[p.id] > 1 ? `${p.name} ×${units[p.id]}` : p.name)).join(", ");
 
-export default function VariantA({ me, setMe }: ViewProps) {
+function says(s: Share): string {
+  if (s.isPayer) return `A ${s.name} le deben`;
+  return s.settled ? `${s.name} ya devolvió` : `${s.name} le debe a ${payer.name}`;
+}
+
+/** The amount enters again on every change of person, so the eye goes to it. */
+function Amount({ mine, className }: { mine: Share; className: string }) {
+  return (
+    <span key={mine.id} className={`block font-mono font-semibold tabular-nums motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-300 ${className}`}>
+      {money(mine.isPayer ? pending : mine.share)}
+    </span>
+  );
+}
+
+export const VariantA1 = (props: ViewProps) => <VariantA {...props} amountIn="bar" />;
+export const VariantA2 = (props: ViewProps) => <VariantA {...props} amountIn="receipt" />;
+
+function VariantA({ me, setMe, amountIn }: ViewProps & { amountIn: "bar" | "receipt" }) {
   const mine = shares.find((s) => s.id === me);
+  const owes = mine && !mine.isPayer && !mine.settled;
+  const copyStyle = "rounded-lg bg-[oklch(0.88_0.14_95)] text-[oklch(0.24_0.02_165)] hover:bg-[oklch(0.92_0.12_95)]";
   const row = "flex items-baseline justify-between gap-4";
   return (
-    <div className="min-h-screen bg-[oklch(0.33_0.055_165)] px-4 pt-6 pb-28 text-[oklch(0.24_0.02_165)] selection:bg-[oklch(0.88_0.14_95)]">
+    <div className="min-h-screen bg-[oklch(0.33_0.055_165)] px-4 pt-6 pb-44 text-[oklch(0.24_0.02_165)] selection:bg-[oklch(0.88_0.14_95)]">
       <div className="mx-auto max-w-md">
         <div className="flex flex-wrap gap-2 pb-5" role="group" aria-label="Ver lo de">
           {[{ id: null, name: "Todos" }, ...participants].map((p) => (
@@ -31,6 +54,20 @@ export default function VariantA({ me, setMe }: ViewProps) {
         <div className="bg-white px-5 pt-7 pb-9 [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%_calc(100%+1px)/14px_100%_repeat-x]">
           <h1 className="text-center text-xl font-semibold text-balance">{bill.name}</h1>
           <p className="mt-1 text-center text-sm text-[oklch(0.46_0.02_165)]">{bill.place}, {bill.date}</p>
+
+          {amountIn === "receipt" ? (
+            <div aria-live="polite" className="mt-5 flex min-h-28 flex-col justify-center border-t border-dashed border-[oklch(0.7_0.02_165)] pt-5 text-center">
+              {mine ? (
+                <>
+                  <p>{says(mine)}</p>
+                  <Amount className="text-4xl" mine={mine} />
+                  {owes ? <CopyTransfer amount={mine.share} className={`mt-3 w-full ${copyStyle}`} /> : null}
+                </>
+              ) : (
+                <p className="text-lg font-medium">Elige tu nombre para ver tu parte</p>
+              )}
+            </div>
+          ) : null}
 
           <ul className="mt-6 border-t border-dashed border-[oklch(0.7_0.02_165)] pt-2 font-mono text-sm tabular-nums">
             {items.map((i) => {
@@ -78,10 +115,26 @@ export default function VariantA({ me, setMe }: ViewProps) {
           <div className="mt-6 text-white">
             <h2 className="text-lg font-semibold">Transfiérele a {payer.name}</h2>
             <p className="mt-1 text-[15px] text-[oklch(0.88_0.03_165)]">{transfer.map(([, v]) => v).join(", ")}</p>
-            <CopyTransfer amount={mine?.share} className="mt-4 w-full rounded-lg bg-[oklch(0.88_0.14_95)] text-[oklch(0.24_0.02_165)] hover:bg-[oklch(0.92_0.12_95)]" />
+            {mine ? null : <CopyTransfer className={`mt-4 w-full ${copyStyle}`} />}
           </div>
         )}
       </div>
+
+      {amountIn === "bar" ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-[oklch(0.22_0.04_165)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-6px_20px_rgb(0_0_0/0.3)]">
+          <div aria-live="polite" className="mx-auto flex min-h-14 max-w-md items-center justify-between gap-4">
+            {mine ? (
+              <div>
+                <p className="flex items-center gap-1.5 text-sm text-[oklch(0.88_0.03_165)]">{mine.settled ? <Check size={15} /> : null}{says(mine)}</p>
+                <Amount className="text-2xl" mine={mine} />
+              </div>
+            ) : (
+              <p className="font-medium">Elige tu nombre para ver tu parte</p>
+            )}
+            {owes ? <CopyTransfer amount={mine.share} className={`shrink-0 px-4 ${copyStyle}`} label="Copiar datos" /> : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
