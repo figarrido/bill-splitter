@@ -97,4 +97,3 @@ supabase/
 
 - **[CLAUDE.md](./CLAUDE.md)** — conventions, architecture, and the declarative
   schema workflow.
-- **[.planning/](./.planning/)** — roadmap, milestones, and design docs.
