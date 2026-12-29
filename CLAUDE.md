@@ -59,7 +59,7 @@ pnpm db:reset
 
 ### Database tests
 
-pgTAP tests live in `supabase/tests/*_test.sql`. The `db` CI job runs them and fails if `src/types/database.types.ts` is out of date.
+pgTAP tests live in `supabase/tests/*_test.sql`. The `db` CI job runs them and fails if `src/types/database.types.ts` is out of date. It does nothing on a pull request that changes no database file.
 
 ```bash
 pnpm exec supabase start     # applies the migrations to a new local database
@@ -67,6 +67,12 @@ pnpm db:reset                # only if it was already running and the migrations
 pnpm exec supabase test db
 pnpm exec supabase stop
 ```
+
+Keep them fast; the whole suite should stay under a minute:
+
+- Test what only the database decides: policies, constraints, functions. Money rules are unit tests.
+- One file per table or function, in one transaction that ends in `rollback`, with only the rows it needs. No `pg_sleep`, no large seeds.
+- Past a minute, split the files over parallel CI jobs, each with its own database (`supabase test db <path>...`). Files sharing one database would wait on each other's locks.
 
 ## Git Commits
 
