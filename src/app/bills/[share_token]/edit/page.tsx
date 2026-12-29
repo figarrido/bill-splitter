@@ -208,12 +208,15 @@ export default function EditBillPage({ params }: EditBillPageProps) {
               </div>
             ) : (
               <div>
-                <h1
-                  className="cursor-pointer text-2xl font-semibold text-zinc-900 hover:text-zinc-700"
-                  title="Click to edit"
-                  onClick={startEditingName}
-                >
-                  {bill.name}
+                <h1 className="text-2xl font-semibold text-zinc-900">
+                  <button
+                    className="block w-full cursor-pointer text-left hover:text-zinc-700"
+                    title="Click to edit"
+                    type="button"
+                    onClick={startEditingName}
+                  >
+                    {bill.name}
+                  </button>
                 </h1>
                 {nameError ? <p className="mt-1 text-sm text-red-600">{nameError}</p> : null}
               </div>
