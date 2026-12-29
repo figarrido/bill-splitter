@@ -220,7 +220,8 @@ changes ("Guardando…"). Press looks like hover.
 
 **Buttons.** Primary: `primary` with ink label and 2px ink outline. Secondary: `card` with the same outline. Destructive:
 `card` with a 2px `destructive` outline, filled on hover. A quiet action is a text link or an icon button of 44px or more.
-Labels name the action: "Copiar datos", never "OK".
+Labels name the action: "Copiar datos", never "OK". In Spanish, "cuenta" is the bill and also an
+account, so the button that starts a bill says "Dividir una cuenta", never "Crear cuenta".
 
 **Participant picker.** Chips, 48px high, 8px apart, that wrap onto as many rows as needed: no sideways scrolling, no
 "more" button, no dropdown. A long name wraps inside its chip. Unselected: `card` with a 1px `input` border. Draw both borders
@@ -235,10 +236,14 @@ had it ("Diego ×2, Javi", never breaking between a name and its ×2) and the di
 
 **Bottom bar.** Fixed, ink, full width, its content as wide as the page column; add `env(safe-area-inset-bottom)` to its
 padding, and the bar's height to the page's. First row: a `bar-label` line over the `share` amount, and the pink button on the right,
-with no outline; below 360px wide it loses its icon so both still fit. Then, only when they apply, the payment link (cream
-outline) and the organizer's "Marcar como pagado" switch, side by side if they fit, else one per row. The switch is 52 × 32px in a 48px row; on,
-its track is `pink-soft` and its thumb ink, on the other side. With nobody picked or nobody added, one line of `body` and no amount. It is an
+with no outline; below 360px wide it loses its icon so both still fit. Then, only when the bill has one, the payment link
+(cream outline) on a second row. Nothing else goes in the bar: it is the amount and how to pay it. With nobody picked or nobody added, one line of `body` and no amount. It is an
 `aria-live="polite"` region.
+
+**Settling.** With a participant picked, the organizer sees a 48px row between the picker and the receipt: the
+participant's name in `label` at the left, "Marcar como pagado" and its switch at the right. The switch is 52 × 32px: off, `card` with a
+1px `input` border and an ink thumb; on, `pink-soft` with a 2px ink outline and the thumb on the other side, and the words
+change to "Pagado". Nobody else sees the row, and the payer has none.
 
 **Inputs.** `card`, 1px `input` border, label above in `label`, never only a placeholder. Money: `input-money`,
 right-aligned, `inputMode="numeric"`, a fixed `$` at the left, whole pesos, grouped ("12.390") on leaving the field.
