@@ -85,6 +85,7 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 
 ## Key Conventions
 
+- Read `DESIGN.md` before any interface work: its tokens, contrast pairs and illustration rules apply to every screen
 - Server components by default, `'use client'` only when needed
 - API routes in `src/app/api/`
 - Shared types in `src/types/`
