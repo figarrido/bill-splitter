@@ -4,20 +4,6 @@ import { supabase } from '@/lib/supabase';
 
 import type { ActionResult, ItemWithAssignees, Person } from '@/types/index';
 
-interface ItemRow {
-  item_id: string;
-  bill_id: string;
-  name: string;
-  price_cents: number;
-  quantity: number;
-  created_at: string;
-}
-
-interface ItemPersonRow {
-  item_id: string;
-  person_id: string;
-}
-
 /**
  * Fetches all people for a bill, ordered by creation time (oldest first).
  */
@@ -31,7 +17,7 @@ export async function getPeopleByBillId(billId: string): Promise<ActionResult<Pe
     if (result.error) {
       return { ok: false, error: result.error.message };
     }
-    return { ok: true, data: result.data as Person[] };
+    return { ok: true, data: result.data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
   }
@@ -59,7 +45,7 @@ export async function addPerson(billId: string, name: string): Promise<ActionRes
       }
       return { ok: false, error: result.error.message };
     }
-    return { ok: true, data: result.data as Person };
+    return { ok: true, data: result.data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
   }
@@ -128,7 +114,7 @@ export async function getItemsWithAssigneesByBillId(
       return { ok: false, error: itemsResult.error.message };
     }
 
-    const items = itemsResult.data as ItemRow[];
+    const items = itemsResult.data;
     if (items.length === 0) {
       return { ok: true, data: [] };
     }
@@ -144,7 +130,7 @@ export async function getItemsWithAssigneesByBillId(
       return { ok: false, error: assignmentsResult.error.message };
     }
 
-    const assignments = assignmentsResult.data as ItemPersonRow[];
+    const assignments = assignmentsResult.data;
     const assigneeMap = new Map<string, string[]>();
     for (const row of assignments) {
       const existing = assigneeMap.get(row.item_id);
