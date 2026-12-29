@@ -134,3 +134,9 @@ supabase/schemas/
 Migration files in `supabase/migrations/` are committed to git and deployed to production via `supabase db push --remote` (CLI v3 targets the local stack unless you pass `--remote`).
 
 > **Note:** Check that RLS policy changes made it into the generated migration. The old `migra` differ dropped them; pg-delta should include them, but verify before committing.
+
+## Agent Docs
+
+- **Issue tracker**: GitHub Issues for `figarrido/bill-splitter`, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+- **Triage labels**: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus `tracking` for parent issues. See `docs/agents/triage-labels.md`.
+- **Domain docs**: single context, `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
