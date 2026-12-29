@@ -39,6 +39,9 @@ pnpm test:watch
 # Lint
 pnpm lint
 
+# Typecheck
+pnpm typecheck
+
 # --- Supabase / Database ---
 
 # Generate TypeScript types from the local Supabase DB schema
