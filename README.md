@@ -25,8 +25,6 @@ in `src/utils/calculations.ts` (`LOCALE` / `CURRENCY`).
   warning so nothing falls through the cracks.
 - **Shareable summary** — read-only per-person breakdown at a `share_token`
   URL; copy the link with one click.
-- **Recent bills** — home page lists your bills; delete cascades items,
-  people, and assignments.
 
 ## Tech Stack
 
@@ -83,7 +81,7 @@ pnpm gen-types      # regenerate src/types/database.types.ts
 src/
   actions/     server actions — Supabase data access (bill, item, person)
   app/         App Router routes:
-                 /                          home / recent bills
+                 /                          home: create a bill
                  /bills/[share_token]        read-only summary
                  /bills/[share_token]/edit   editor
   components/  React components (shadcn/ui in components/ui/)

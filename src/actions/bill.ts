@@ -106,26 +106,6 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
 }
 
 /**
- * Returns all bills ordered by most recently created first.
- */
-export async function listBills(): Promise<ActionResult<Bill[]>> {
-  try {
-    const { data, error } = await supabase
-      .from('bills')
-      .select()
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      return { ok: false, error: error.message };
-    }
-
-    return { ok: true, data: data ?? [] };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
-  }
-}
-
-/**
  * Deletes a bill identified by billId.
  * Cascade deletes items, people, and item_people via DB constraints.
  */
