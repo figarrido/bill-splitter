@@ -91,6 +91,7 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 - Read `DESIGN.md` before any interface work: its tokens, contrast pairs and illustration rules apply to every screen
 - Server components by default, `'use client'` only when needed
 - API routes in `src/app/api/`
+- Server actions (`src/actions/`) return an `ActionResult`, never throw, and never call `redirect` or `revalidatePath`: the caller decides what the person sees next
 - Shared types in `src/types/`
 - Path alias `@/*` maps to `src/*`
 - Vitest for unit/integration tests with jsdom environment
