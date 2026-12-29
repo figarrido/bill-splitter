@@ -29,6 +29,9 @@ jobs:
       - run: pnpm test
         if: ${{ !cancelled() }}
 
+  # A required check: it always runs, and passes in seconds when nothing here can change its result.
+  # Not a `paths` filter or a skipped job: the first leaves a required check pending, the second passes even when
+  # finding the changes failed.
   db:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -36,17 +39,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merge commit GitHub tests, and main before it
+          fetch-depth: 2
+      - id: changes
+        name: Look for changes to the database, its types or the tools that test them
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD -- supabase src/types/database.types.ts package.json pnpm-lock.yaml .github/workflows/ci.yml)
+          echo "${files:-Nothing to test here}"
+          echo "found=${files:+true}" >> "$GITHUB_OUTPUT"
+      # Reads the pnpm version from packageManager in package.json
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.changes.outputs.found
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.found
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.changes.outputs.found
       # Only Postgres: the tests and the type generator talk to it directly
       - run: pnpm exec supabase start --exclude rest,auth,realtime,storage,functions,studio,mail,analytics
+        if: steps.changes.outputs.found
       - run: pnpm exec supabase test db
+        if: steps.changes.outputs.found
       - name: Check the committed database types match the migrations
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changes.outputs.found }}
         run: |
           pnpm gen-types
           git diff --exit-code -- src/types/database.types.ts
