@@ -82,7 +82,7 @@ export default function ItemList({
 
   async function handleChipToggle(itemId: string, personId: string) {
     const item = items.find((i) => i.item_id === itemId);
-    if (!item) return;
+    if (!item) {return;}
 
     const newIds = item.assignee_ids.includes(personId)
       ? item.assignee_ids.filter((id) => id !== personId)
@@ -96,7 +96,7 @@ export default function ItemList({
     if (!result.ok) {
       console.error('Failed to set assignees:', result.error);
       const refetch = await getItemsWithAssigneesByBillId(billId);
-      if (refetch.ok) setItems(refetch.data);
+      if (refetch.ok) {setItems(refetch.data);}
     }
   }
 

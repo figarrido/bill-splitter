@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
+
 import {
   calculatePersonSubtotals,
   calculateTipShares,
   formatCurrency,
 } from "@/utils/calculations";
+
 import type { Person, ItemWithAssignees, PersonTotal } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -25,7 +27,7 @@ function makeItem(
   quantity = 1,
 ): ItemWithAssignees {
   return {
-    item_id: "item-" + Math.random().toString(36).slice(2),
+    item_id: `item-${Math.random().toString(36).slice(2)}`,
     bill_id: "bill-1",
     name: "Test Item",
     price_cents,

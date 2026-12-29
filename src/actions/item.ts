@@ -1,6 +1,7 @@
 'use server';
 
 import { supabase } from '@/lib/supabase';
+
 import type { ActionResult, Item } from '@/types/index';
 
 /**
@@ -13,7 +14,7 @@ export async function getItemsByBillId(billId: string): Promise<ActionResult<Ite
       .select()
       .eq('bill_id', billId)
       .order('created_at', { ascending: true });
-    if (error) return { ok: false, error: error.message };
+    if (error) {return { ok: false, error: error.message };}
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
@@ -43,7 +44,7 @@ export async function addItem(
       .insert({ bill_id: billId, name: trimmedName, price_cents: priceCents })
       .select()
       .single();
-    if (error) return { ok: false, error: error.message };
+    if (error) {return { ok: false, error: error.message };}
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
@@ -64,7 +65,7 @@ export async function updateItem(
   const sanitized: { name?: string; price_cents?: number; quantity?: number } = {};
   if (patch.name !== undefined) {
     const trimmed = patch.name.trim();
-    if (!trimmed) return { ok: false, error: 'Item name cannot be empty' };
+    if (!trimmed) {return { ok: false, error: 'Item name cannot be empty' };}
     sanitized.name = trimmed;
   }
   if (patch.price_cents !== undefined) {
@@ -86,7 +87,7 @@ export async function updateItem(
       .eq('item_id', itemId)
       .select()
       .single();
-    if (error) return { ok: false, error: error.message };
+    if (error) {return { ok: false, error: error.message };}
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
@@ -100,7 +101,7 @@ export async function updateItem(
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   try {
     const { error } = await supabase.from('items').delete().eq('item_id', itemId);
-    if (error) return { ok: false, error: error.message };
+    if (error) {return { ok: false, error: error.message };}
     return { ok: true, data: null };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
