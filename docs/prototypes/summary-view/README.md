@@ -12,6 +12,12 @@ in sight while the page scrolls.
 - **The bar has four states**, one per screenshot: nobody picked (`everyone.png`), owes (`owes.png`), settled
   (`settled.png`) and the payer, who sees what is still owed (`payer.png`). `desktop-owes.png` is the desktop size.
 
+**Items the picked participant did not have are dimmed, but still at 4.5:1.** The first grey was 2.87:1; axe finds it only
+after a name is picked, so test every state of the page, not just how it loads.
+
+**Take the layout from here, not the colors or lettering:** those come from the Splitner style.
+The leftover pesos go to the payer, as the grill decided; the sample data here gives them to the first participant.
+
 Not chosen: A2 (share at the top of the receipt), B "Tu parte" (asks who you are, then only your share) and
 C "La mesa" (the group and who has settled). All are in `src/app/prototype/summary/`.
 

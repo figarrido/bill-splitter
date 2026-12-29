@@ -74,7 +74,7 @@ function VariantA({ me, setMe, amountIn }: ViewProps & { amountIn: "bar" | "rece
               const part = me ? i.parts[me] : undefined;
               const off = me !== null && !part;
               return (
-                <li key={i.name} className={`-mx-2 rounded px-2 py-2 transition-colors ${off ? "text-[oklch(0.68_0.01_165)]" : part ? "bg-[oklch(0.95_0.075_98)]" : ""}`}>
+                <li key={i.name} className={`-mx-2 rounded px-2 py-2 transition-colors ${off ? "text-[oklch(0.55_0.01_165)]" : part ? "bg-[oklch(0.95_0.075_98)]" : ""}`}>
                   <div className={row}>
                     <span>{i.quantity} {i.name}</span>
                     <span className="font-medium">{money(part ?? i.net)}</span>
