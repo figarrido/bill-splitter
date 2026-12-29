@@ -69,6 +69,7 @@ pnpm build          # production build
 pnpm test           # run tests once
 pnpm test:watch     # tests in watch mode
 pnpm lint           # eslint
+pnpm typecheck      # TypeScript compiler, no output files
 
 pnpm db:reset       # drop, re-apply all migrations, reseed local DB
 pnpm db:diff <name> # generate a migration from supabase/schemas/ changes (declarative sync)
