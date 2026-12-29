@@ -77,6 +77,8 @@ pnpm db:reset
 
 ## Data Model
 
+Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy. Hard-to-reverse decisions are recorded in `docs/adr/`.
+
 - **Bill**: has many Items
 - **Item**: belongs to a Bill, assigned to one or more People
 - **Person**: participates in a Bill
