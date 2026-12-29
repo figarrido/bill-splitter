@@ -57,6 +57,17 @@ pnpm db:diff <name>
 pnpm db:reset
 ```
 
+### Database tests
+
+pgTAP tests live in `supabase/tests/*_test.sql`. The `db` CI job runs them and fails if `src/types/database.types.ts` is out of date.
+
+```bash
+pnpm exec supabase start     # applies the migrations to a new local database
+pnpm db:reset                # only if it was already running and the migrations changed
+pnpm exec supabase test db
+pnpm exec supabase stop
+```
+
 ## Git Commits
 
 - Use **Conventional Commits**: `type(scope): description`
