@@ -30,7 +30,7 @@ export function calculatePersonSubtotals(
   const totals = new Map<string, number>(people.map((p) => [p.person_id, 0]));
 
   for (const item of items) {
-    if (item.assignee_ids.length === 0) continue;
+    if (item.assignee_ids.length === 0) {continue;}
 
     // Resolve Person objects for assignees, then sort by name (not UUID)
     const assigneePeople = item.assignee_ids
@@ -38,7 +38,7 @@ export function calculatePersonSubtotals(
       .filter((p): p is Person => p !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
 
-    if (assigneePeople.length === 0) continue;
+    if (assigneePeople.length === 0) {continue;}
 
     const total = item.price_cents * item.quantity;
     const n = assigneePeople.length;

@@ -9,8 +9,8 @@ export default function NotFound() {
           This bill does not exist or the link may be incorrect.
         </p>
         <Link
-          href="/"
           className="inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+          href="/"
         >
           Go home
         </Link>

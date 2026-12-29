@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
 import { createBill } from '@/actions/bill';
 
 export default function CreateBillForm() {
@@ -24,7 +25,7 @@ export default function CreateBillForm() {
     const result = await createBill(name.trim());
 
     if (result.ok) {
-      router.push('/bills/' + result.data.share_token + '/edit');
+      router.push(`/bills/${result.data.share_token}/edit`);
     } else {
       setError(result.error);
       setLoading(false);
@@ -32,31 +33,31 @@ export default function CreateBillForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+    <form noValidate className="space-y-3" onSubmit={handleSubmit}>
       <div className="space-y-1">
         <label
-          htmlFor="bill-name"
           className="block text-sm font-medium text-zinc-700"
+          htmlFor="bill-name"
         >
           Bill name
         </label>
         <input
+          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-50"
+          disabled={loading}
           id="bill-name"
+          placeholder="e.g. Dinner at La Mar"
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Dinner at La Mar"
-          disabled={loading}
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-50"
+          onChange={(e) => { setName(e.target.value); }}
         />
         {error ? (
           <p className="mt-1 text-sm text-red-600">{error}</p>
         ) : null}
       </div>
       <button
-        type="submit"
-        disabled={loading}
         className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
+        disabled={loading}
+        type="submit"
       >
         {loading ? 'Creating…' : 'Create Bill'}
       </button>

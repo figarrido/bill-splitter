@@ -30,42 +30,42 @@ export type ItemWithAssignees = Item & {
  * Per-person total computed by the calculation layer.
  * `total_cents` is the sum of that person's share of each assigned item.
  */
-export type PersonTotal = {
+export interface PersonTotal {
   person: Person;
   total_cents: number;
-};
+}
 
 // ---------------------------------------------------------------------------
 // Form / action input types
 // ---------------------------------------------------------------------------
 
-export type CreateBillInput = {
+export interface CreateBillInput {
   name: string;
-};
+}
 
-export type AddItemInput = {
+export interface AddItemInput {
   bill_id: string;
   name: string;
   price_cents: number;
-};
+}
 
-export type UpdateItemInput = {
+export interface UpdateItemInput {
   item_id: string;
   name?: string;
   price_cents?: number;
   quantity?: number;
-};
+}
 
-export type AddPersonInput = {
+export interface AddPersonInput {
   bill_id: string;
   name: string;
-};
+}
 
 /** Replace the full set of assignees for a single item. */
-export type SetAssigneesInput = {
+export interface SetAssigneesInput {
   item_id: string;
   person_ids: string[];
-};
+}
 
 // ---------------------------------------------------------------------------
 // Server action response wrapper
