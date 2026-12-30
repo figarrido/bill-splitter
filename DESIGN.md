@@ -246,6 +246,16 @@ with no outline; below 360px wide it loses its icon so both still fit. Then, onl
 (cream outline) on a second row. Nothing else goes in the bar: it is the amount and how to pay it. With nobody picked or nobody added, one line of `body` and no amount. It is an
 `aria-live="polite"` region.
 
+**Edit screen.** Two moments, picked with two chips under the bill's name: "La cuenta" writes down what the paper says
+(participants, then items, then the tip), "Quién pidió qué" assigns it, with the participant picker under every item.
+- An item is one row: name, price and "×2", its quantity. Tapping the quantity opens what else an item has, under its row:
+  minus and plus, and deleting. What applies to the whole bill goes with the subtotal and the tip.
+- Its bottom bar holds the bill's total and the pink button for what comes next: "Repartir", then "Copiar link".
+- **Field bar.** On a touch screen, while a field is in use, an ink bar takes the bottom bar's place right above the keyboard:
+  "Anterior" at the left and "Siguiente" at the right, 48px high, each half as wide as the screen. On the last field it says "Listo".
+- Enter does the same as "Siguiente", in every field. The field in use always stays above the bar.
+- A save that fails marks its own field, with "No se guardó." and "Reintentar" under it. It never moves the focus.
+
 **Settling.** With a participant picked, the organizer sees a 48px row between the picker and the receipt: the
 participant's name in `label` at the left, "Marcar como pagado" and its switch at the right. The switch is 52 × 32px: off, `card` with a
 1px `input` border and an ink thumb; on, `pink-soft` with a 2px ink outline and the thumb on the other side, and the words

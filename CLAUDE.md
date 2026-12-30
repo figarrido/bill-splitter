@@ -94,6 +94,7 @@ Keep them fast; the whole suite should stay under a minute:
 - **Lib**: External service clients in `src/lib/` (Supabase client `supabase.ts`, shadcn `utils.ts`)
 - **Session**: creating a bill signs the organizer in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. With `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, it first gets a Cloudflare Turnstile token (`src/lib/turnstile.ts`), loaded only then. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill_by_code`, which returns what `view_bill` builds: what a participant may see. A new column shows there only if you add it to `view_bill`.
 - **Languages**: every text a person reads lives in both `src/dictionaries/es.ts` (es-CL, the default) and `en.ts`; `es.ts` decides which texts exist, and `pnpm typecheck` fails when `en.ts` lacks one. Server components call `getDictionary()` (`src/lib/language.ts`) and pass the texts to client components as props, by convention `t`. `src/utils/text.ts` fills gaps and picks plurals; money goes through `formatCurrency(amount, t.locale)`. The link preview (`src/lib/linkPreview.ts`) is always Spanish.
+- **Edit screen**: `BillEditor` holds a `createBillStore()` (`src/lib/billStore.ts`): every change goes through it, shows at once and is saved behind, in order. New items and participants get their id in the browser, so they can be used before the server has them. Fields use `useField` (checked and saved when left) and `moveOnEnter` (`src/lib/fields.ts`); the field bar only sends an Enter. Move the focus inside the event handler, never in an effect or after an `await`: an iPhone closes the keyboard otherwise.
 - **Types**: Shared TypeScript types in `src/types/`
 - **Tests**: Co-located with source using `*.test.ts(x)` naming, setup in `src/test/`
 
@@ -112,7 +113,7 @@ Amounts are integers in the currency's smallest unit (for CLP, the peso) and are
 ## Key Conventions
 
 - Read `DESIGN.md` before any interface work: its tokens, contrast pairs and illustration rules apply to every screen
-- Build screens from `PageShell` and `src/components/ui/` (`Button`, `Input`, `Chip`, `ErrorMessage`, `Warning`), with DESIGN.md's colors and its text styles (`type-*` in `globals.css`). `pnpm lint` rejects Tailwind's own palette, colors written by hand, `text-xs` and `opacity-*`
+- Build screens from `PageShell` and `src/components/ui/` (`Button`, `Input`, `WrappingInput`, `NumberInput`, `Chip`, `ErrorMessage`, `Warning`), with DESIGN.md's colors and its text styles (`type-*` in `globals.css`). `pnpm lint` rejects Tailwind's own palette, colors written by hand, `text-xs` and `opacity-*`
 - Server components by default, `'use client'` only when needed
 - API routes in `src/app/api/`
 - Server actions (`src/actions/`) return an `ActionResult`, whose `error` is a key of the dictionaries' `errors` (an unplanned error goes through `failed()`, which logs it), never throw, and never call `redirect` or `revalidatePath`: the caller decides what the person sees next
