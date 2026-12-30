@@ -19,6 +19,7 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
 - **Per-item assignment** — add participants by name, then toggle chips to
   assign each item to one or more of them; splits equally among assignees, or by
   how many units each had.
+- **Item discounts** — a percentage or a fixed amount off one item.
 - **Proportional tip** — percentage-based (default 10%), distributed by each
   participant's subtotal so heavier orders carry more of the tip.
 - **Unassigned-item guard** — items with no one assigned are flagged with a
