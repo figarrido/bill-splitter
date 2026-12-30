@@ -19,7 +19,7 @@ vi.mock('@/actions/participant', () => actions);
 const ok = { ok: true, data: null };
 const failure = { ok: false, error: 'unexpected' };
 const ana = { participant_id: 'ana', name: 'Ana' };
-const schop = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: ['ana'] };
+const schop = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: ['ana'], units: {} };
 
 /** An action that answers only when told to. */
 function slow(action: ReturnType<typeof vi.fn>) {
@@ -39,7 +39,7 @@ it('shows a new item at once, and saves what was done to it before the server an
   const bill = store();
   const answer = slow(actions.addItem);
   const id = bill.addItem('Pisco sour', 5000);
-  expect(bill.getState().items.at(-1)).toEqual({ item_id: id, name: 'Pisco sour', price: 5000, quantity: 1, assignee_ids: [] });
+  expect(bill.getState().items.at(-1)).toEqual({ item_id: id, name: 'Pisco sour', price: 5000, quantity: 1, assignee_ids: [], units: {} });
 
   await vi.waitFor(() => { expect(actions.addItem).toHaveBeenCalledWith('b1', 'Pisco sour', 5000, id); });
   bill.editItem(id, { name: 'Pisco sour catedral' });
@@ -50,7 +50,7 @@ it('shows a new item at once, and saves what was done to it before the server an
   answer();
   await bill.settled();
   expect(actions.updateItem.mock.calls).toEqual([[id, { name: 'Pisco sour catedral' }]]);
-  expect(actions.setAssignees.mock.calls).toEqual([[id, ['ana']]]);
+  expect(actions.setAssignees.mock.calls).toEqual([[id, ['ana'], {}]]);
   expect(bill.getState().errors).toEqual({});
 });
 
@@ -162,7 +162,7 @@ it('assigns a participant the server has not saved yet', async () => {
   bill.toggleAssignee('schop', benja);
   await bill.settled();
   expect(actions.addParticipant).toHaveBeenCalledWith('b1', 'Benja', benja);
-  expect(actions.setAssignees).toHaveBeenCalledWith('schop', ['ana', benja]);
+  expect(actions.setAssignees).toHaveBeenCalledWith('schop', ['ana', benja], {});
   expect(actions.addParticipant.mock.invocationCallOrder[0]).toBeLessThan(actions.setAssignees.mock.invocationCallOrder[0]);
 });
 
@@ -193,4 +193,38 @@ it('saves the name and the tip apart: one can fail alone', async () => {
   // The second change sent the tip again
   expect(actions.updateBillTip).toHaveBeenCalledTimes(2);
   expect(bill.getState().errors).toEqual({});
+});
+
+it('saves units with who had the item, and only when they change', async () => {
+  const bill = store();
+  bill.setUnits('schop', { ana: 2 });
+  expect(bill.getState().items[0].units).toEqual({ ana: 2 });
+  await bill.settled();
+  bill.editItem('schop', { price: 4000 });
+  bill.setUnits('schop', { ana: 1 });
+  expect(bill.getState().items[0].units).toEqual({});
+  await bill.settled();
+  expect(actions.setAssignees.mock.calls).toEqual([['schop', ['ana'], { ana: 2 }], ['schop', ['ana'], {}]]);
+});
+
+it('forgets the units of somebody taken off the item', async () => {
+  const bill = store();
+  bill.setUnits('schop', { ana: 3 });
+  await bill.settled();
+  bill.toggleAssignee('schop', 'ana');
+  bill.toggleAssignee('schop', 'ana');
+  expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], units: {} });
+  await bill.settled();
+  expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana'], {});
+});
+
+it('brings back units with a participant that could not be removed, and saves them again on retry', async () => {
+  const bill = store();
+  bill.setUnits('schop', { ana: 2 });
+  await bill.settled();
+  actions.deleteParticipant.mockResolvedValueOnce(failure);
+  bill.removeParticipant('ana');
+  expect(bill.getState().items[0].units).toEqual({});
+  await bill.settled();
+  expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], units: { ana: 2 } });
 });

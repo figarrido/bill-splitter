@@ -2,8 +2,9 @@
 
 import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
+import { unitsOf } from '@/utils/calculations';
 
-import type { ActionResult, ItemWithAssignees, Participant } from '@/types/index';
+import type { ActionResult, ItemWithAssignees, Participant, Units } from '@/types/index';
 
 /**
  * Fetches all participants for a bill, ordered by creation time (oldest first).
@@ -78,15 +79,27 @@ export async function deleteParticipant(participantId: string): Promise<ActionRe
 }
 
 /**
- * Replaces all assignees for an item atomically (delete then insert).
- * This replace-all strategy is idempotent and avoids partial-state bugs.
+ * Replaces who had an item, and their units, in one database function: a failure leaves the previous ones.
  */
 export async function setAssignees(
   itemId: string,
   participantIds: string[],
+  units: Units,
 ): Promise<ActionResult<null>> {
   try {
     const supabase = await sessionClient();
+    const saved = await supabase.rpc('set_item_participants', {
+      item: itemId,
+      participant_ids: participantIds,
+      units: participantIds.map((id) => unitsOf({ units }, id)),
+    });
+    if (!saved.error) {
+      return { ok: true, data: null };
+    }
+    // PGRST202 = no such function: for the minute a deploy takes, the database can be behind the app
+    if (saved.error.code !== 'PGRST202' || Object.keys(units).length > 0) {
+      return failed(saved.error);
+    }
     const deleteResult = await supabase.from('item_participants').delete().eq('item_id', itemId);
     if (deleteResult.error) {
       return failed(deleteResult.error);
@@ -133,7 +146,7 @@ export async function getItemsWithAssigneesByBillId(
 
     const assignmentsResult = await supabase
       .from('item_participants')
-      .select('item_id, participant_id')
+      .select()
       .in(
         'item_id',
         items.map((i) => i.item_id),
@@ -143,13 +156,13 @@ export async function getItemsWithAssigneesByBillId(
     }
 
     const assignments = assignmentsResult.data;
-    const assigneeMap = new Map<string, string[]>();
+    const assigneeMap = new Map<string, { assignee_ids: string[]; units: Units }>();
     for (const row of assignments) {
-      const existing = assigneeMap.get(row.item_id);
-      if (existing) {
-        existing.push(row.participant_id);
-      } else {
-        assigneeMap.set(row.item_id, [row.participant_id]);
+      const had = assigneeMap.get(row.item_id) ?? { assignee_ids: [], units: {} };
+      assigneeMap.set(row.item_id, had);
+      had.assignee_ids.push(row.participant_id);
+      if (row.units !== 1) {
+        had.units[row.participant_id] = row.units;
       }
     }
 
@@ -157,7 +170,7 @@ export async function getItemsWithAssigneesByBillId(
       ok: true,
       data: items.map((item) => ({
         ...item,
-        assignee_ids: assigneeMap.get(item.item_id) ?? [],
+        ...(assigneeMap.get(item.item_id) ?? { assignee_ids: [], units: {} }),
       })),
     };
   } catch (err) {
