@@ -17,7 +17,8 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
 - **Live totals while editing** — running subtotal, tip, and total pinned in a
   sticky footer so you can check your input against the paper receipt.
 - **Per-item assignment** — add participants by name, then toggle chips to
-  assign each item to one or more of them; splits equally among assignees.
+  assign each item to one or more of them; splits equally among assignees, or by
+  how many units each had.
 - **Proportional tip** — percentage-based (default 10%), distributed by each
   participant's subtotal so heavier orders carry more of the tip.
 - **Unassigned-item guard** — items with no one assigned are flagged with a
