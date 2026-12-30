@@ -116,7 +116,7 @@ The rest are derived from those hues, except `destructive`, a brick red kept apa
 | `pink-soft` | a selected chip; the main button on hover and press; text selection | text |
 | `accent` | the picked participant's items; hover on rows, menus and secondary buttons | the only sign of a state |
 | `pink-line` | the 2px underline of links | text of any size, the fill under text |
-| `warning` | the fill of a warning, under ink text | text, borders, decoration on input screens |
+| `warning` | the fill of a warning, under ink text; the beer in the loading glass, part of a drawing | text, borders, any other decoration |
 | `destructive` | errors and deleting | emphasis, amounts owed |
 | `muted`, `muted-foreground` | disabled fill; secondary text, placeholders, dimmed items | text on `pink-soft`, `primary`, `warning` |
 | `input` | borders that show where a control is, and the receipt's dashed rules | text |
@@ -274,7 +274,23 @@ incompletos." On the edit screen each such item also says "Sin asignar" with the
 
 **Empty states.** A `heading` that says what will be here, one sentence, and the button that fills it.
 
-**Motion.** 150ms ease-out for color changes. One larger movement: the share rises 8px and fades in over 200ms when another
+**Loading.** Beer foam, in `src/app/foam.css`, `Foam.tsx` and `Skeletons.tsx`. Nobody looks at a blank page.
+- *Skeleton*, for a page or a list that is on its way: its real shape and heights in `muted` blocks. A band of `card` foam
+  rises through them, the lower ones first, and nudges each as it passes. Cards wear a crown of two layers, `card` over
+  `accent`, and bubbles of mixed sizes, one in four `accent`, sway up behind the blocks and pop at the top. When the page
+  arrives, the blocks fade and the crown settles in half a second. What doesn't wait, like the home page's drawings, is there from the start.
+- *Glass*, for a wait with no page shape to show: creating a bill, once it takes over a second. It fills with beer, foam on
+  top, over "Un momento…". Its beer is the one use of amber that is not a warning. It never covers the security check.
+- *Buttons*, for a wait inside a page: the page stays, the label changes ("Guardando…"), as in the states above.
+- **Nothing flashes.** Nothing shows before 150ms (the glass, one second); what shows stays at least 300ms (the glass, 600ms).
+  Until then the tapped link looks pressed. One wait shows one thing: a skeleton never follows the glass.
+- Only `transform` and `opacity` move, and it all pauses in a hidden tab. With reduced motion there are no bubbles and
+  nothing moves: the blocks and the crown stay. CSS and SVG together stay under 3 KB (gzip).
+- Hidden from screen readers, which hear one "Cargando", in the page's language.
+- A page that could not be read says so, with "Reintentar". Never an endless skeleton, never the technical reason.
+- A page's skeleton changes with the page. **Never add a `loading.tsx`**: see CLAUDE.md.
+
+**Motion.** 150ms ease-out for color changes. Besides the foam, one larger movement: the share rises 8px and fades in over 200ms when another
 participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
 
 ### Illustrations
