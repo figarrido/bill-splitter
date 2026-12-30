@@ -1,5 +1,6 @@
 'use client';
 
+import { EllipsisVertical, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { deleteBill, updateBillName, updateBillTip } from '@/actions/bill';
 import CopyButton from '@/components/CopyButton';
 import ItemList from '@/components/ItemList';
+import PageShell from '@/components/PageShell';
 import ParticipantsSection from '@/components/ParticipantsSection';
+import Button, { buttonVariants } from '@/components/ui/button';
+import Input from '@/components/ui/input';
+import { ErrorMessage, Warning } from '@/components/ui/message';
 import { type Dictionary } from '@/dictionaries/es';
 import { type Bill, type ErrorCode, type Participant } from '@/types/index';
 
@@ -147,160 +152,156 @@ export default function BillEditor({ initialBill, initialParticipants, t }: Bill
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50">
-      <div className="relative mx-auto max-w-2xl px-4 py-8 pb-24">
-        {/* Header: bill name + kebab menu */}
-        <div className="flex items-start justify-between">
-          <div className="flex-1 pr-4">
-            {isEditingName ? (
-              <div>
-                <input
-                  ref={nameInputRef}
-                  className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-2xl font-semibold text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                  type="text"
-                  value={nameValue}
-                  onBlur={() => void saveName()}
-                  onChange={(e) => { setNameValue(e.target.value); }}
-                  onKeyDown={handleNameKeyDown}
-                />
-                {nameError ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[nameError]}</p> : null}
-              </div>
-            ) : (
-              <div>
-                <h1 className="text-2xl font-semibold text-zinc-900">
-                  <button
-                    className="block w-full cursor-pointer text-left hover:text-zinc-700"
-                    title={t.editor.rename}
-                    type="button"
-                    onClick={startEditingName}
-                  >
-                    {bill.name}
-                  </button>
-                </h1>
-                {nameError ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[nameError]}</p> : null}
-              </div>
-            )}
-
-            {/* View link + CopyButton */}
-            <div className="mt-2 flex items-center gap-2">
-              <Link
-                className="text-sm text-zinc-500 hover:text-zinc-700"
-                href="/"
-              >
-                {t.editor.home}
-              </Link>
-              <Link
-                className="text-sm text-zinc-500 hover:text-zinc-700"
-                href={`/b/${bill.code}`}
-              >
-                {t.editor.summary}
-              </Link>
-              {hasUnassignedItems ? (
-                <span className="text-xs text-orange-600">{t.editor.unassigned}</span>
-              ) : null}
-              <CopyButton code={bill.code} t={t.copyLink} />
-            </div>
-
-            {/* Tip field */}
-            <div className="mt-2 flex items-center gap-2 text-sm text-zinc-600">
-              <label className="shrink-0" htmlFor="tip-input">
-                {t.editor.tip}:
-              </label>
-              <input
-                className="w-16 rounded border border-zinc-300 px-2 py-1 text-center text-base text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                id="tip-input"
-                max={100}
-                min={0}
-                step={1}
-                type="number"
-                value={tipValue}
-                onBlur={() => void saveTip()}
-                onChange={handleTipChange}
+    <PageShell className="max-w-edit pb-32">
+      {/* Header: bill name + kebab menu */}
+      <div className="flex items-start justify-between">
+        <div className="flex-1 pr-4">
+          {isEditingName ? (
+            <div>
+              <Input
+                ref={nameInputRef}
+                aria-invalid={nameError !== undefined}
+                aria-label={t.createBill.name}
+                type="text"
+                value={nameValue}
+                onBlur={() => void saveName()}
+                onChange={(e) => { setNameValue(e.target.value); }}
+                onKeyDown={handleNameKeyDown}
               />
-              <span className="text-zinc-500">%</span>
-              {tipError ? <span className="text-sm text-red-600" role="alert">{t.errors[tipError]}</span> : null}
+              {nameError ? <ErrorMessage className="mt-2">{t.errors[nameError]}</ErrorMessage> : null}
             </div>
-          </div>
+          ) : (
+            <div>
+              <h1 className="type-title">
+                <button
+                  className="block min-h-11 w-full cursor-pointer rounded-lg text-left wrap-anywhere decoration-pink-line decoration-2 underline-offset-4 hover:underline"
+                  title={t.editor.rename}
+                  type="button"
+                  onClick={startEditingName}
+                >
+                  {bill.name}
+                </button>
+              </h1>
+              {nameError ? <ErrorMessage className="mt-2">{t.errors[nameError]}</ErrorMessage> : null}
+            </div>
+          )}
 
-          {/* Kebab menu */}
-          <div className="relative">
-            <button
-              aria-label={t.editor.options}
-              className="rounded p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
-              type="button"
-              onClick={handleMenuToggle}
+          {/* View link + CopyButton */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link
+              className={buttonVariants({ variant: 'link' })}
+              href="/"
             >
-              ⋮
-            </button>
+              {t.editor.home}
+            </Link>
+            <Link
+              className={buttonVariants({ variant: 'link' })}
+              href={`/b/${bill.code}`}
+            >
+              {t.editor.summary}
+            </Link>
+            {hasUnassignedItems ? (
+              <span className="type-small flex items-center gap-2">
+                <TriangleAlert aria-hidden size={20} />
+                {t.editor.unassigned}
+              </span>
+            ) : null}
+            <CopyButton code={bill.code} t={t.copyLink} />
+          </div>
 
-            {menuOpen ? <div className="absolute right-0 top-8 z-10 w-44 rounded-md border border-zinc-200 bg-white shadow-md">
-                {!confirmingDelete ? (
-                  <button
-                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-zinc-50"
-                    type="button"
-                    onClick={handleDeleteClick}
-                  >
-                    {t.editor.delete}
-                  </button>
-                ) : (
-                  <div className="p-3">
-                    <p className="mb-2 text-xs text-zinc-700">
-                      {t.editor.confirmDelete}
-                    </p>
-                    {deleteError ? <p className="mb-2 text-xs text-red-600" role="alert">{t.errors[deleteError]}</p> : null}
-                    <div className="flex gap-2">
-                      <button
-                        className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-                        disabled={deleteLoading}
-                        type="button"
-                        onClick={handleCancelDelete}
-                      >
-                        {t.editor.cancel}
-                      </button>
-                      <button
-                        className="flex-1 rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700 disabled:opacity-50"
-                        disabled={deleteLoading}
-                        type="button"
-                        onClick={() => void handleConfirmDelete()}
-                      >
-                        {deleteLoading ? t.editor.deleting : t.editor.confirm}
-                      </button>
-                    </div>
+          {/* Tip field */}
+          <div className="mt-2 flex items-center gap-2">
+            <label className="type-label shrink-0" htmlFor="tip-input">
+              {t.editor.tip}:
+            </label>
+            <Input
+              aria-invalid={tipError !== undefined}
+              className="w-20 text-center"
+              id="tip-input"
+              max={100}
+              min={0}
+              step={1}
+              type="number"
+              value={tipValue}
+              onBlur={() => void saveTip()}
+              onChange={handleTipChange}
+            />
+            <span>%</span>
+          </div>
+          {tipError ? <ErrorMessage className="mt-2">{t.errors[tipError]}</ErrorMessage> : null}
+        </div>
+
+        {/* Kebab menu */}
+        <div className="relative">
+          <Button aria-label={t.editor.options} variant="icon" onClick={handleMenuToggle}>
+            <EllipsisVertical aria-hidden size={20} />
+          </Button>
+
+          {menuOpen ? <div className="absolute right-0 top-12 z-10 w-72 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-float">
+              {!confirmingDelete ? (
+                <button
+                  className="type-label min-h-12 w-full rounded-lg px-3 text-left text-destructive transition-colors duration-150 ease-out hover:bg-accent active:bg-accent"
+                  type="button"
+                  onClick={handleDeleteClick}
+                >
+                  {t.editor.delete}
+                </button>
+              ) : (
+                <div className="p-2">
+                  <p className="type-label mb-3">
+                    {t.editor.confirmDelete}
+                  </p>
+                  {deleteError ? <ErrorMessage className="mb-3">{t.errors[deleteError]}</ErrorMessage> : null}
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1"
+                      disabled={deleteLoading}
+                      variant="secondary"
+                      onClick={handleCancelDelete}
+                    >
+                      {t.editor.cancel}
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      loading={deleteLoading}
+                      variant="destructive"
+                      onClick={() => void handleConfirmDelete()}
+                    >
+                      {deleteLoading ? t.editor.deleting : t.editor.confirm}
+                    </Button>
                   </div>
-                )}
-              </div> : null}
-          </div>
+                </div>
+              )}
+            </div> : null}
         </div>
-
-        {/* Items section */}
-        <div className="mt-8">
-          <ItemList
-            billId={bill.bill_id}
-            participants={participants}
-            t={t}
-            tipPercentage={tipValue}
-            onUnassignedChange={setHasUnassignedItems}
-          />
-        </div>
-
-        {/* Participants section */}
-        <div className="mt-8">
-          <ParticipantsSection
-            billId={bill.bill_id}
-            participants={participants}
-            t={t}
-            onAdd={handleParticipantAdd}
-            onRemove={handleParticipantRemove}
-          />
-        </div>
-
-        {/* Unassigned warning banner */}
-        {hasUnassignedItems ? (
-          <div className="mt-4 rounded-md border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-            {t.editor.assignFirst}
-          </div>
-        ) : null}
       </div>
-    </div>
+
+      {/* Items section */}
+      <div className="mt-8">
+        <ItemList
+          billId={bill.bill_id}
+          participants={participants}
+          t={t}
+          tipPercentage={tipValue}
+          onUnassignedChange={setHasUnassignedItems}
+        />
+      </div>
+
+      {/* Participants section */}
+      <div className="mt-8">
+        <ParticipantsSection
+          billId={bill.bill_id}
+          participants={participants}
+          t={t}
+          onAdd={handleParticipantAdd}
+          onRemove={handleParticipantRemove}
+        />
+      </div>
+
+      {/* Unassigned warning banner */}
+      {hasUnassignedItems ? (
+        <Warning className="mt-4">{t.editor.assignFirst}</Warning>
+      ) : null}
+    </PageShell>
   );
 }

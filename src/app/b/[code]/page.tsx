@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 
 import CopyButton from '@/components/CopyButton';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import PageShell from '@/components/PageShell';
+import { buttonVariants } from '@/components/ui/button';
+import { Warning } from '@/components/ui/message';
 import { getDictionary } from '@/lib/language';
 import { billMetadata, readBill } from '@/lib/linkPreview';
 import { calculateShares, formatCurrency } from '@/utils/calculations';
@@ -29,26 +32,20 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
   const { participants, hasUnassignedItems } = calculateShares(bill);
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8">
-      <div className="mx-auto max-w-2xl space-y-4">
+    <PageShell>
+      <div className="space-y-4">
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-zinc-900">{bill.name}</h1>
-            <p className="text-sm text-zinc-500">{t.view.tip}: {bill.tip_percentage}%</p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h1 className="type-title wrap-anywhere">{bill.name}</h1>
+            <p className="text-muted-foreground">{t.view.tip}: {bill.tip_percentage}%</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Link
-              className="text-sm text-zinc-500 hover:text-zinc-700"
-              href="/"
-            >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link className={buttonVariants({ variant: 'link' })} href="/">
               {t.view.home}
             </Link>
             {bill.is_organizer ? (
-              <Link
-                className="text-sm text-zinc-500 hover:text-zinc-700"
-                href={`/b/${code}/edit`}
-              >
+              <Link className={buttonVariants({ variant: 'link' })} href={`/b/${code}/edit`}>
                 {t.view.edit}
               </Link>
             ) : null}
@@ -58,33 +55,28 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
 
         {/* Unassigned warning banner */}
         {hasUnassignedItems ? (
-          <div className="rounded border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+          <Warning>
             {plural(t.locale, bill.items.filter((i) => i.assignee_ids.length === 0).length, t.view.unassigned)}
-          </div>
+          </Warning>
         ) : null}
 
         {/* Per-participant cards */}
         {participants.length === 0 ? (
-          <div className="rounded border border-zinc-200 bg-white p-4">
-            <p className="text-sm text-zinc-500">{t.view.noParticipants}</p>
-          </div>
+          <p className="bg-card p-4 text-muted-foreground">{t.view.noParticipants}</p>
         ) : (
           participants.map(({ participant, subtotal, tip, share }) => (
-            <div
-              key={participant.participant_id}
-              className="rounded border border-zinc-200 bg-white p-4"
-            >
-              <p className="font-medium text-zinc-900">{participant.name}</p>
-              <div className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between text-zinc-600">
+            <div key={participant.participant_id} className="bg-card p-4">
+              <p className="type-label wrap-anywhere">{participant.name}</p>
+              <div className="type-receipt mt-2 space-y-1">
+                <div className="flex justify-between text-muted-foreground">
                   <span>{t.view.subtotal}</span>
                   <span>{formatCurrency(subtotal, t.locale)}</span>
                 </div>
-                <div className="flex justify-between text-zinc-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>{t.view.tipShare}</span>
                   <span>{formatCurrency(tip, t.locale)}</span>
                 </div>
-                <div className="mt-1 flex justify-between border-t border-zinc-100 pt-1 font-semibold text-zinc-900">
+                <div className="type-receipt-strong mt-2 flex justify-between border-t border-dashed border-input pt-2">
                   <span>{t.view.total}</span>
                   <span>{formatCurrency(share, t.locale)}</span>
                 </div>
@@ -93,8 +85,8 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
           ))
         )}
 
-        <LanguageSwitch t={t} />
       </div>
-    </div>
+      <LanguageSwitch t={t} />
+    </PageShell>
   );
 }

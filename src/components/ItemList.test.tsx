@@ -25,6 +25,6 @@ it('says when an item was not saved, keeps what was typed, and takes the message
   fireEvent.keyDown(name, { key: 'Enter' });
 
   expect(await screen.findByDisplayValue('Pisco sour')).toBeInTheDocument();
-  expect(await screen.findByText('Subtotal: $5.000')).toBeInTheDocument();
+  expect((await screen.findByText('Subtotal')).nextElementSibling).toHaveTextContent('$5.000');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

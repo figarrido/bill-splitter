@@ -4,6 +4,9 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { addParticipant, deleteParticipant } from '@/actions/participant';
+import Button from '@/components/ui/button';
+import Input from '@/components/ui/input';
+import { ErrorMessage } from '@/components/ui/message';
 import { fill } from '@/utils/text';
 
 import type { Dictionary } from '@/dictionaries/es';
@@ -64,7 +67,7 @@ export default function ParticipantsSection({ billId, participants, t, onAdd, on
 
   return (
     <section>
-      <h2 className="text-sm font-medium text-zinc-700 mb-3">{t.participants.title}</h2>
+      <h2 className="type-heading mb-3">{t.participants.title}</h2>
 
       {/* Pill list — only shown when participants.length > 0 */}
       {participants.length > 0 ? (
@@ -72,18 +75,18 @@ export default function ParticipantsSection({ billId, participants, t, onAdd, on
           {participants.map((participant) => (
             <span
               key={participant.participant_id}
-              className="flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-700"
+              className="type-label flex min-h-12 max-w-full items-center rounded-full border border-input bg-card pl-4"
             >
-              {participant.name}
-              <button
+              <span className="min-w-0 py-1 wrap-anywhere">{participant.name}</span>
+              <Button
                 aria-label={fill(t.participants.remove, { name: participant.name })}
-                className="ml-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-50"
+                className="rounded-full"
                 disabled={removingId === participant.participant_id}
-                type="button"
+                variant="icon"
                 onClick={() => void handleRemove(participant.participant_id)}
               >
-                <X size={12} />
-              </button>
+                <X aria-hidden size={20} />
+              </Button>
             </span>
           ))}
         </div>
@@ -91,8 +94,10 @@ export default function ParticipantsSection({ billId, participants, t, onAdd, on
 
       {/* Add form */}
       <div className="flex gap-2">
-        <input
-          className="flex-1 rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+        <Input
+          aria-invalid={error !== undefined}
+          aria-label={t.participants.namePlaceholder}
+          className="flex-1"
           disabled={adding}
           placeholder={t.participants.namePlaceholder}
           type="text"
@@ -108,18 +113,17 @@ export default function ParticipantsSection({ billId, participants, t, onAdd, on
             }
           }}
         />
-        <button
-          className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-          disabled={adding}
-          type="button"
+        <Button
+          loading={adding}
+          variant="secondary"
           onClick={() => void handleAdd()}
         >
           {adding ? t.participants.adding : t.participants.add}
-        </button>
+        </Button>
       </div>
 
       {/* Inline error */}
-      {error ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[error]}</p> : null}
+      {error ? <ErrorMessage className="mt-2">{t.errors[error]}</ErrorMessage> : null}
     </section>
   );
 }
