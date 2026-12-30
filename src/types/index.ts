@@ -4,6 +4,7 @@
 // Regenerate with: pnpm gen-types
 
 import type { Database } from "./database.types";
+import type { Dictionary } from "@/dictionaries/es";
 
 // ---------------------------------------------------------------------------
 // Database row types (derived from generated schema)
@@ -94,6 +95,9 @@ export interface SetAssigneesInput {
 // Server action response wrapper
 // ---------------------------------------------------------------------------
 
+/** Which text of the dictionaries says what went wrong: actions never return the text itself. */
+export type ErrorCode = keyof Dictionary["errors"];
+
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string };
+  | { ok: false; error: ErrorCode };

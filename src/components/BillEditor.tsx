@@ -8,14 +8,16 @@ import { deleteBill, updateBillName, updateBillTip } from '@/actions/bill';
 import CopyButton from '@/components/CopyButton';
 import ItemList from '@/components/ItemList';
 import ParticipantsSection from '@/components/ParticipantsSection';
-import { type Bill, type Participant } from '@/types/index';
+import { type Dictionary } from '@/dictionaries/es';
+import { type Bill, type ErrorCode, type Participant } from '@/types/index';
 
 interface BillEditorProps {
   initialBill: Bill;
   initialParticipants: Participant[];
+  t: Dictionary;
 }
 
-export default function BillEditor({ initialBill, initialParticipants }: BillEditorProps) {
+export default function BillEditor({ initialBill, initialParticipants, t }: BillEditorProps) {
   const router = useRouter();
 
   const [bill, setBill] = useState(initialBill);
@@ -28,17 +30,17 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(initialBill.name);
   const [originalName, setOriginalName] = useState(initialBill.name);
-  const [nameError, setNameError] = useState('');
+  const [nameError, setNameError] = useState<ErrorCode>();
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   // Tip field
   const [tipValue, setTipValue] = useState(initialBill.tip_percentage);
-  const [tipError, setTipError] = useState('');
+  const [tipError, setTipError] = useState<ErrorCode>();
 
   // Kebab menu
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [deleteError, setDeleteError] = useState<ErrorCode>();
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Focus name input when entering edit mode
@@ -50,13 +52,13 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
   }, [isEditingName]);
 
   function startEditingName() {
-    setNameError('');
+    setNameError(undefined);
     setIsEditingName(true);
   }
 
   async function saveName() {
     if (!nameValue.trim()) {
-      setNameError('Bill name cannot be empty');
+      setNameError('emptyBillName');
       return;
     }
     const result = await updateBillName(bill.bill_id, nameValue.trim());
@@ -65,7 +67,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
       setNameValue(result.data.name);
       setOriginalName(result.data.name);
       setIsEditingName(false);
-      setNameError('');
+      setNameError(undefined);
     } else {
       setNameError(result.error);
     }
@@ -74,7 +76,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
   function cancelEditingName() {
     setNameValue(originalName);
     setIsEditingName(false);
-    setNameError('');
+    setNameError(undefined);
   }
 
   function handleNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -89,14 +91,14 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
   async function saveTip() {
     const parsed = Math.round(tipValue);
     if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100) {
-      setTipError('Tip must be 0–100');
+      setTipError('invalidTip');
       return;
     }
     const result = await updateBillTip(bill.bill_id, parsed);
     if (result.ok) {
       setBill(result.data);
       setTipValue(result.data.tip_percentage);
-      setTipError('');
+      setTipError(undefined);
     } else {
       setTipError(result.error);
     }
@@ -105,24 +107,24 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
   function handleTipChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = parseInt(e.target.value, 10);
     setTipValue(isNaN(val) ? 0 : val);
-    setTipError('');
+    setTipError(undefined);
   }
 
   function handleMenuToggle() {
     setMenuOpen((prev) => !prev);
     setConfirmingDelete(false);
-    setDeleteError('');
+    setDeleteError(undefined);
   }
 
   function handleDeleteClick() {
     setConfirmingDelete(true);
-    setDeleteError('');
+    setDeleteError(undefined);
   }
 
   function handleCancelDelete() {
     setConfirmingDelete(false);
     setMenuOpen(false);
-    setDeleteError('');
+    setDeleteError(undefined);
   }
 
   async function handleConfirmDelete() {
@@ -161,48 +163,48 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                   onChange={(e) => { setNameValue(e.target.value); }}
                   onKeyDown={handleNameKeyDown}
                 />
-                {nameError ? <p className="mt-1 text-sm text-red-600">{nameError}</p> : null}
+                {nameError ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[nameError]}</p> : null}
               </div>
             ) : (
               <div>
                 <h1 className="text-2xl font-semibold text-zinc-900">
                   <button
                     className="block w-full cursor-pointer text-left hover:text-zinc-700"
-                    title="Click to edit"
+                    title={t.editor.rename}
                     type="button"
                     onClick={startEditingName}
                   >
                     {bill.name}
                   </button>
                 </h1>
-                {nameError ? <p className="mt-1 text-sm text-red-600">{nameError}</p> : null}
+                {nameError ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[nameError]}</p> : null}
               </div>
             )}
 
-            {/* View Summary link + CopyButton */}
+            {/* View link + CopyButton */}
             <div className="mt-2 flex items-center gap-2">
               <Link
                 className="text-sm text-zinc-500 hover:text-zinc-700"
                 href="/"
               >
-                Home
+                {t.editor.home}
               </Link>
               <Link
                 className="text-sm text-zinc-500 hover:text-zinc-700"
                 href={`/b/${bill.code}`}
               >
-                View Summary
+                {t.editor.summary}
               </Link>
               {hasUnassignedItems ? (
-                <span className="text-xs text-orange-600">Some items unassigned</span>
+                <span className="text-xs text-orange-600">{t.editor.unassigned}</span>
               ) : null}
-              <CopyButton code={bill.code} />
+              <CopyButton code={bill.code} t={t.copyLink} />
             </div>
 
             {/* Tip field */}
             <div className="mt-2 flex items-center gap-2 text-sm text-zinc-600">
               <label className="shrink-0" htmlFor="tip-input">
-                Tip:
+                {t.editor.tip}:
               </label>
               <input
                 className="w-16 rounded border border-zinc-300 px-2 py-1 text-center text-base text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
@@ -216,14 +218,14 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                 onChange={handleTipChange}
               />
               <span className="text-zinc-500">%</span>
-              {tipError ? <span className="text-sm text-red-600">{tipError}</span> : null}
+              {tipError ? <span className="text-sm text-red-600" role="alert">{t.errors[tipError]}</span> : null}
             </div>
           </div>
 
           {/* Kebab menu */}
           <div className="relative">
             <button
-              aria-label="Bill options"
+              aria-label={t.editor.options}
               className="rounded p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
               type="button"
               onClick={handleMenuToggle}
@@ -238,14 +240,14 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                     type="button"
                     onClick={handleDeleteClick}
                   >
-                    Delete bill
+                    {t.editor.delete}
                   </button>
                 ) : (
                   <div className="p-3">
                     <p className="mb-2 text-xs text-zinc-700">
-                      Delete this bill permanently?
+                      {t.editor.confirmDelete}
                     </p>
-                    {deleteError ? <p className="mb-2 text-xs text-red-600">{deleteError}</p> : null}
+                    {deleteError ? <p className="mb-2 text-xs text-red-600" role="alert">{t.errors[deleteError]}</p> : null}
                     <div className="flex gap-2">
                       <button
                         className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
@@ -253,7 +255,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                         type="button"
                         onClick={handleCancelDelete}
                       >
-                        Cancel
+                        {t.editor.cancel}
                       </button>
                       <button
                         className="flex-1 rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700 disabled:opacity-50"
@@ -261,7 +263,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                         type="button"
                         onClick={() => void handleConfirmDelete()}
                       >
-                        {deleteLoading ? 'Deleting…' : 'Delete'}
+                        {deleteLoading ? t.editor.deleting : t.editor.confirm}
                       </button>
                     </div>
                   </div>
@@ -275,6 +277,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
           <ItemList
             billId={bill.bill_id}
             participants={participants}
+            t={t}
             tipPercentage={tipValue}
             onUnassignedChange={setHasUnassignedItems}
           />
@@ -285,6 +288,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
           <ParticipantsSection
             billId={bill.bill_id}
             participants={participants}
+            t={t}
             onAdd={handleParticipantAdd}
             onRemove={handleParticipantRemove}
           />
@@ -293,7 +297,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
         {/* Unassigned warning banner */}
         {hasUnassignedItems ? (
           <div className="mt-4 rounded-md border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-            Some items have no assignees — assign everyone before sharing.
+            {t.editor.assignFirst}
           </div>
         ) : null}
       </div>

@@ -3,14 +3,15 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import Home from './page';
 
-const { getMyBills, signIn, userId } = vi.hoisted(() => ({ getMyBills: vi.fn(), signIn: vi.fn(), userId: vi.fn() }));
+const { accept, getMyBills, signIn, userId } = vi.hoisted(() => ({ accept: vi.fn(), getMyBills: vi.fn(), signIn: vi.fn(), userId: vi.fn() }));
+vi.mock('next/headers', () => ({ cookies: () => Promise.resolve(new Map()), headers: () => Promise.resolve({ get: accept }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/actions/bill', () => ({ createBill: vi.fn(), getMyBills }));
 vi.mock('@/lib/supabase', () => ({ sessionClient: () => Promise.resolve({}), userId }));
 vi.mock('@/lib/signIn', () => ({ signIn }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   signIn.mockResolvedValue({ ok: true, data: null });
 });
 
@@ -21,7 +22,7 @@ it('offers a new bill on a first visit, with no list, and signs nobody in: bots 
   render(await Home());
 
   expect(signIn).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Create Bill' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
@@ -37,10 +38,23 @@ it("lists the organizer's bills, each linking to its edit page, without signing 
 
 it('says so when the bills could not be read, and still offers a new one', async () => {
   userId.mockResolvedValue('ana');
-  getMyBills.mockResolvedValue({ ok: false, error: 'boom' });
+  getMyBills.mockResolvedValue({ ok: false, error: 'unexpected' });
 
   render(await Home());
 
-  expect(screen.getByRole('alert')).toHaveTextContent("couldn't load your bills");
-  expect(screen.getByRole('button', { name: 'Create Bill' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent("No pudimos cargar tus cuentas");
+  expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
+});
+
+it('reads in English for a browser that asks for it, and names each language in its own', async () => {
+  accept.mockReturnValue('en-US,en;q=0.9');
+  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1' }] });
+
+  render(await Home());
+
+  expect(screen.getByRole('heading', { name: 'Splitner' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Split a bill' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Cumple' })).toHaveAttribute('href', '/b/c1/edit');
+  expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'false');
 });

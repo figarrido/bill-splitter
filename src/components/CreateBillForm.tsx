@@ -4,12 +4,20 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
 import { createBill } from '@/actions/bill';
+import { type Dictionary } from '@/dictionaries/es';
 import { signIn } from '@/lib/signIn';
+import { type ErrorCode } from '@/types/index';
 
-export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
+interface CreateBillFormProps {
+  signedIn: boolean;
+  t: Dictionary['createBill'];
+  errors: Dictionary['errors'];
+}
+
+export default function CreateBillForm({ signedIn, t, errors }: CreateBillFormProps) {
   const router = useRouter();
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ErrorCode>();
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const checkRef = useRef<HTMLDivElement>(null);
@@ -22,11 +30,11 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
     }
 
     if (!name.trim()) {
-      setError('Bill name is required');
+      setError('emptyBillName');
       return;
     }
 
-    setError('');
+    setError(undefined);
     setLoading(true);
 
     // Only now: bots open the home page too, and each would leave a user
@@ -49,19 +57,19 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
           className="block text-sm font-medium text-zinc-700"
           htmlFor="bill-name"
         >
-          Bill name
+          {t.name}
         </label>
         <input
           className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-50"
           disabled={loading}
           id="bill-name"
-          placeholder="e.g. Dinner at La Mar"
+          placeholder={t.placeholder}
           type="text"
           value={name}
           onChange={(e) => { setName(e.target.value); }}
         />
         {error ? (
-          <p className="mt-1 text-sm text-red-600" role="alert">{error}</p>
+          <p className="mt-1 text-sm text-red-600" role="alert">{errors[error]}</p>
         ) : null}
       </div>
       {/* The check comes after the button, so that Tab goes from one to the other */}
@@ -71,10 +79,10 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
           disabled={loading}
           type="submit"
         >
-          {loading ? 'Creating…' : 'Create Bill'}
+          {loading ? t.creating : t.submit}
         </button>
         <p className="text-sm text-zinc-700 not-empty:my-3" role="status">
-          {waiting ? 'Complete the security check below to create your bill.' : null}
+          {waiting ? t.waiting : null}
         </p>
         <div ref={checkRef} />
       </div>

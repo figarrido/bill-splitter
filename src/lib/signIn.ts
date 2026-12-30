@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import { startSession } from "@/actions/session";
 import { type ActionResult } from "@/types/index";
 
-import { CHECK_FAILED, NO_SESSION } from "./messages";
 import { captchaToken } from "./turnstile";
 
 let signedIn = false;
@@ -29,12 +28,12 @@ export async function signIn(box: HTMLElement, onWaiting: (waiting: boolean) => 
     });
     const { data, error } = await auth.signInAnonymously(check && { options: { captchaToken: check.data } });
     if (error || !data.session) {
-      return { ok: false, error: error?.code === "captcha_failed" ? CHECK_FAILED : NO_SESSION };
+      return { ok: false, error: error?.code === "captcha_failed" ? "checkFailed" : "noSession" };
     }
     const kept = await startSession(data.session.access_token, data.session.refresh_token);
     signedIn = kept.ok;
-    return kept.ok ? kept : { ok: false, error: NO_SESSION };
+    return kept.ok ? kept : { ok: false, error: "noSession" };
   } catch {
-    return { ok: false, error: NO_SESSION };
+    return { ok: false, error: "noSession" };
   }
 }

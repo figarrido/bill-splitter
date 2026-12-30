@@ -1,5 +1,6 @@
 'use server';
 
+import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
 
 import type { ActionResult, ItemWithAssignees, Participant } from '@/types/index';
@@ -16,23 +17,23 @@ export async function getParticipantsByBillId(billId: string): Promise<ActionRes
       .eq('bill_id', billId)
       .order('created_at', { ascending: true });
     if (result.error) {
-      return { ok: false, error: result.error.message };
+      return failed(result.error);
     }
     return { ok: true, data: result.data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
 /**
  * Adds a new participant to a bill.
  * name is trimmed before insert; empty name is rejected.
- * Duplicate names within the same bill (unique_violation 23505) return a friendly message.
+ * Duplicate names within the same bill (unique_violation 23505) have their own error.
  */
 export async function addParticipant(billId: string, name: string): Promise<ActionResult<Participant>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return { ok: false, error: 'Name cannot be empty' };
+    return { ok: false, error: 'emptyParticipantName' };
   }
   try {
     const supabase = await sessionClient();
@@ -43,13 +44,13 @@ export async function addParticipant(billId: string, name: string): Promise<Acti
       .single();
     if (result.error) {
       if (result.error.code === '23505') {
-        return { ok: false, error: `"${trimmedName}" is already in this bill` };
+        return { ok: false, error: 'participantExists' };
       }
-      return { ok: false, error: result.error.message };
+      return failed(result.error);
     }
     return { ok: true, data: result.data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -67,11 +68,11 @@ export async function deleteParticipant(participantId: string): Promise<ActionRe
       .select('participant_id')
       .single();
     if (result.error) {
-      return { ok: false, error: result.error.message };
+      return failed(result.error);
     }
     return { ok: true, data: null };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -87,7 +88,7 @@ export async function setAssignees(
     const supabase = await sessionClient();
     const deleteResult = await supabase.from('item_participants').delete().eq('item_id', itemId);
     if (deleteResult.error) {
-      return { ok: false, error: deleteResult.error.message };
+      return failed(deleteResult.error);
     }
 
     if (participantIds.length > 0) {
@@ -95,13 +96,13 @@ export async function setAssignees(
         .from('item_participants')
         .insert(participantIds.map((pid) => ({ item_id: itemId, participant_id: pid })));
       if (insertResult.error) {
-        return { ok: false, error: insertResult.error.message };
+        return failed(insertResult.error);
       }
     }
 
     return { ok: true, data: null };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -121,7 +122,7 @@ export async function getItemsWithAssigneesByBillId(
       .eq('bill_id', billId)
       .order('created_at', { ascending: true });
     if (itemsResult.error) {
-      return { ok: false, error: itemsResult.error.message };
+      return failed(itemsResult.error);
     }
 
     const items = itemsResult.data;
@@ -137,7 +138,7 @@ export async function getItemsWithAssigneesByBillId(
         items.map((i) => i.item_id),
       );
     if (assignmentsResult.error) {
-      return { ok: false, error: assignmentsResult.error.message };
+      return failed(assignmentsResult.error);
     }
 
     const assignments = assignmentsResult.data;
@@ -159,6 +160,6 @@ export async function getItemsWithAssigneesByBillId(
       })),
     };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }

@@ -1,5 +1,6 @@
 'use server';
 
+import { failed } from '@/lib/failed';
 import { sessionClient, userId } from '@/lib/supabase';
 
 import type { ActionResult } from '@/types/index';
@@ -17,10 +18,10 @@ export async function startSession(accessToken: string, refreshToken: string): P
     }
     const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
     return { ok: true, data: null };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }

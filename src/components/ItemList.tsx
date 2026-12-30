@@ -5,13 +5,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { getItemsWithAssigneesByBillId, setAssignees } from '@/actions/participant';
-import { type ItemWithAssignees, type Participant } from '@/types/index';
+import { type Dictionary } from '@/dictionaries/es';
+import { type ActionResult, type ErrorCode, type ItemWithAssignees, type Participant } from '@/types/index';
 import { calculateShares, formatCurrency } from '@/utils/calculations';
 
 interface ItemListProps {
   billId: string;
   tipPercentage: number;
   participants: Participant[];
+  t: Dictionary;
   onUnassignedChange?: (hasUnassignedItems: boolean) => void;
 }
 
@@ -19,10 +21,12 @@ export default function ItemList({
   billId,
   tipPercentage,
   participants,
+  t,
   onUnassignedChange,
 }: ItemListProps) {
   const [items, setItems] = useState<ItemWithAssignees[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ErrorCode>();
 
   // New-item row
   const [newName, setNewName] = useState('');
@@ -35,12 +39,18 @@ export default function ItemList({
   const newNameRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
 
+  /** Says what went wrong with a change, or takes that away once one works. */
+  function showError(result: ActionResult<unknown>) {
+    setError(result.ok ? undefined : result.error);
+  }
+
   useEffect(() => {
     async function load() {
       const result = await getItemsWithAssigneesByBillId(billId);
       if (result.ok) {
         setItems(result.data);
       }
+      showError(result);
       setLoading(false);
     }
     void load();
@@ -93,8 +103,8 @@ export default function ItemList({
     );
 
     const result = await setAssignees(itemId, newIds);
+    showError(result);
     if (!result.ok) {
-      console.error('Failed to set assignees:', result.error);
       const refetch = await getItemsWithAssigneesByBillId(billId);
       if (refetch.ok) {setItems(refetch.data);}
     }
@@ -115,26 +125,30 @@ export default function ItemList({
       const dup = findDuplicate(trimmedName, price);
       if (dup) {
         const result = await updateItem(dup.item_id, { quantity: dup.quantity + 1 });
-        if (result.ok) {
-          setItems((prev) =>
-            prev.map((i) =>
-              i.item_id === result.data.item_id
-                ? { ...result.data, assignee_ids: i.assignee_ids }
-                : i,
-            ),
-          );
-          const rowEl = rowRefs.current.get(dup.item_id);
-          rowEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          setFlashingId(dup.item_id);
-          setTimeout(() => {
-            setFlashingId(null);
-          }, 1000);
+        showError(result);
+        if (!result.ok) {
+          return;
         }
+        setItems((prev) =>
+          prev.map((i) =>
+            i.item_id === result.data.item_id
+              ? { ...result.data, assignee_ids: i.assignee_ids }
+              : i,
+          ),
+        );
+        const rowEl = rowRefs.current.get(dup.item_id);
+        rowEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setFlashingId(dup.item_id);
+        setTimeout(() => {
+          setFlashingId(null);
+        }, 1000);
       } else {
         const result = await addItem(billId, trimmedName, price);
-        if (result.ok) {
-          setItems((prev) => [...prev, { ...result.data, assignee_ids: [] }]);
+        showError(result);
+        if (!result.ok) {
+          return;
         }
+        setItems((prev) => [...prev, { ...result.data, assignee_ids: [] }]);
       }
       setNewName('');
       setNewPrice('');
@@ -146,6 +160,7 @@ export default function ItemList({
 
   async function handleUpdateItemName(item: ItemWithAssignees, name: string) {
     const result = await updateItem(item.item_id, { name });
+    showError(result);
     if (result.ok) {
       setItems((prev) =>
         prev.map((i) =>
@@ -154,13 +169,12 @@ export default function ItemList({
             : i,
         ),
       );
-    } else {
-      console.error('Failed to update item name:', result.error);
     }
   }
 
   async function handleUpdateItemPrice(item: ItemWithAssignees, price: number) {
     const result = await updateItem(item.item_id, { price });
+    showError(result);
     if (result.ok) {
       setItems((prev) =>
         prev.map((i) =>
@@ -169,13 +183,12 @@ export default function ItemList({
             : i,
         ),
       );
-    } else {
-      console.error('Failed to update item price:', result.error);
     }
   }
 
   async function handleUpdateItemQuantity(item: ItemWithAssignees, quantity: number) {
     const result = await updateItem(item.item_id, { quantity });
+    showError(result);
     if (result.ok) {
       setItems((prev) =>
         prev.map((i) =>
@@ -184,18 +197,15 @@ export default function ItemList({
             : i,
         ),
       );
-    } else {
-      console.error('Failed to update item quantity:', result.error);
     }
   }
 
   async function handleDecrementQuantity(item: ItemWithAssignees) {
     if (item.quantity === 1) {
       const result = await deleteItem(item.item_id);
+      showError(result);
       if (result.ok) {
         setItems((prev) => prev.filter((i) => i.item_id !== item.item_id));
-      } else {
-        console.error('Failed to delete item:', result.error);
       }
     } else {
       await handleUpdateItemQuantity(item, item.quantity - 1);
@@ -204,15 +214,14 @@ export default function ItemList({
 
   async function handleDeleteItem(item: ItemWithAssignees) {
     const result = await deleteItem(item.item_id);
+    showError(result);
     if (result.ok) {
       setItems((prev) => prev.filter((i) => i.item_id !== item.item_id));
-    } else {
-      console.error('Failed to delete item:', result.error);
     }
   }
 
   if (loading) {
-    return <p className="text-sm text-zinc-500">Loading items...</p>;
+    return <p className="text-sm text-zinc-500">{t.items.loading}</p>;
   }
 
   return (
@@ -220,9 +229,9 @@ export default function ItemList({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-            <th className="pb-2 pr-2 font-medium">Item</th>
-            <th className="pb-2 pr-3 w-24 sm:w-28 text-right font-medium">Price</th>
-            <th className="pb-2 pr-2 text-center font-medium">Qty</th>
+            <th className="pb-2 pr-2 font-medium">{t.items.item}</th>
+            <th className="pb-2 pr-3 w-24 sm:w-28 text-right font-medium">{t.items.price}</th>
+            <th className="pb-2 pr-2 text-center font-medium">{t.items.quantity}</th>
             <th className="pb-2 w-8" />
             {participants.length > 0 && <th className="pb-2 w-4" />}
           </tr>
@@ -277,7 +286,7 @@ export default function ItemList({
                 <td className="py-1 pr-2">
                   <div className="flex items-center justify-center gap-1">
                     <button
-                      aria-label="Decrease quantity"
+                      aria-label={t.items.decrease}
                       className="flex h-6 w-6 items-center justify-center rounded border border-zinc-300 text-zinc-600 hover:bg-zinc-100"
                       type="button"
                       onClick={() => {
@@ -310,7 +319,7 @@ export default function ItemList({
                       }}
                     />
                     <button
-                      aria-label="Increase quantity"
+                      aria-label={t.items.increase}
                       className="flex h-6 w-6 items-center justify-center rounded border border-zinc-300 text-zinc-600 hover:bg-zinc-100"
                       type="button"
                       onClick={() => {
@@ -325,7 +334,7 @@ export default function ItemList({
                 {/* Delete */}
                 <td className="py-1 text-right">
                   <button
-                    aria-label="Delete item"
+                    aria-label={t.items.delete}
                     className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-red-500"
                     type="button"
                     onClick={() => {
@@ -341,9 +350,9 @@ export default function ItemList({
                   <td className="py-1 pl-1 w-4">
                     {item.assignee_ids.length === 0 && (
                       <span
-                        aria-label="No assignees"
+                        aria-label={t.items.unassigned}
                         className="inline-block h-2 w-2 rounded-full bg-orange-400"
-                        title="No one assigned"
+                        title={t.items.unassigned}
                       />
                     )}
                   </td>
@@ -382,7 +391,7 @@ export default function ItemList({
               <input
                 ref={newNameRef}
                 className="w-full rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                placeholder="Item name"
+                placeholder={t.items.item}
                 type="text"
                 value={newName}
                 onChange={(e) => {
@@ -423,15 +432,21 @@ export default function ItemList({
         </tbody>
       </table>
 
+      {error ? (
+        <p className="sticky bottom-14 mt-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {t.errors[error]}
+        </p>
+      ) : null}
+
       {/* Sticky footer — hidden when no items */}
       {items.length > 0 ? (
         <footer className="fixed bottom-0 left-0 right-0 border-t border-zinc-200 bg-white px-4 py-3">
           <div className="mx-auto flex max-w-2xl justify-between text-sm text-zinc-700">
-            <span>Subtotal: {formatCurrency(subtotal)}</span>
+            <span>{t.items.subtotal}: {formatCurrency(subtotal, t.locale)}</span>
             <span>
-              Tip ({tipPercentage}%): {formatCurrency(tip)}
+              {t.items.tip} ({tipPercentage}%): {formatCurrency(tip, t.locale)}
             </span>
-            <span>Total: {formatCurrency(total)}</span>
+            <span>{t.items.total}: {formatCurrency(total, t.locale)}</span>
           </div>
         </footer>
       ) : null}

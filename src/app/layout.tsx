@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { getDictionary } from "@/lib/language";
 import { siteMetadata } from "@/lib/linkPreview";
 
 import "./globals.css";
@@ -16,13 +17,15 @@ const geistMono = Geist_Mono({
 
 export const metadata = siteMetadata;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { lang } = await getDictionary();
+
   return (
-    <html lang="en">
+    <html lang={lang}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

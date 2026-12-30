@@ -1,17 +1,8 @@
 import type { BillShares, BillToSplit, ParticipantShare, ViewParticipant } from "@/types/index";
 
-// --- Currency config (edit these two lines to change locale/currency) ---
-const LOCALE = "es-CL";
-const CURRENCY = "CLP";
-
-const formatter = new Intl.NumberFormat(LOCALE, {
-  style: "currency",
-  currency: CURRENCY,
-  maximumFractionDigits: 0,
-});
-
-export function formatCurrency(amount: number): string {
-  return formatter.format(amount);
+/** Pesos in a dictionary's `locale`: "$23.656" in Spanish, "CLP 23,656" in English, where "$" would read as dollars. */
+export function formatCurrency(amount: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
 }
 
 /**

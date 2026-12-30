@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getBillByCode } from '@/actions/bill';
 import { getParticipantsByBillId } from '@/actions/participant';
 import BillEditor from '@/components/BillEditor';
+import { getDictionary } from '@/lib/language';
 import { noIndex } from '@/lib/linkPreview';
 
 export const metadata = noIndex;
@@ -19,10 +20,10 @@ export default async function EditBillPage({ params }: EditBillPageProps) {
   if (!bill.ok) {
     redirect(`/b/${code}`);
   }
-  const participants = await getParticipantsByBillId(bill.data.bill_id);
+  const [participants, t] = await Promise.all([getParticipantsByBillId(bill.data.bill_id), getDictionary()]);
   if (!participants.ok) {
-    throw new Error(participants.error);
+    return <p className="p-4 text-sm text-red-600" role="alert">{t.errors[participants.error]}</p>;
   }
 
-  return <BillEditor initialBill={bill.data} initialParticipants={participants.data} />;
+  return <BillEditor initialBill={bill.data} initialParticipants={participants.data} t={t} />;
 }

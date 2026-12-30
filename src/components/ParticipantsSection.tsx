@@ -4,38 +4,41 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { addParticipant, deleteParticipant } from '@/actions/participant';
+import { fill } from '@/utils/text';
 
-import type { Participant } from '@/types/index';
+import type { Dictionary } from '@/dictionaries/es';
+import type { ErrorCode, Participant } from '@/types/index';
 
 interface ParticipantsSectionProps {
   billId: string;
   participants: Participant[];
+  t: Dictionary;
   onAdd: (participant: Participant) => void;
   onRemove: (participantId: string) => void;
 }
 
-export default function ParticipantsSection({ billId, participants, onAdd, onRemove }: ParticipantsSectionProps) {
+export default function ParticipantsSection({ billId, participants, t, onAdd, onRemove }: ParticipantsSectionProps) {
   const [nameInput, setNameInput] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ErrorCode>();
   const [adding, setAdding] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   async function handleAdd() {
     const trimmedName = nameInput.trim();
     if (!trimmedName) {
-      setError('Name cannot be empty');
+      setError('emptyParticipantName');
       return;
     }
 
     setAdding(true);
-    setError('');
+    setError(undefined);
 
     try {
       const result = await addParticipant(billId, trimmedName);
       if (result.ok) {
         onAdd(result.data);
         setNameInput('');
-        setError('');
+        setError(undefined);
       } else {
         setError(result.error);
       }
@@ -46,12 +49,13 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
 
   async function handleRemove(participantId: string) {
     setRemovingId(participantId);
+    setError(undefined);
     try {
       const result = await deleteParticipant(participantId);
       if (result.ok) {
         onRemove(participantId);
       } else {
-        console.error('Failed to remove participant:', result.error);
+        setError(result.error);
       }
     } finally {
       setRemovingId(null);
@@ -60,7 +64,7 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
 
   return (
     <section>
-      <h2 className="text-sm font-medium text-zinc-700 mb-3">People</h2>
+      <h2 className="text-sm font-medium text-zinc-700 mb-3">{t.participants.title}</h2>
 
       {/* Pill list — only shown when participants.length > 0 */}
       {participants.length > 0 ? (
@@ -72,7 +76,7 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
             >
               {participant.name}
               <button
-                aria-label={`Remove ${participant.name}`}
+                aria-label={fill(t.participants.remove, { name: participant.name })}
                 className="ml-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-50"
                 disabled={removingId === participant.participant_id}
                 type="button"
@@ -90,12 +94,12 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
         <input
           className="flex-1 rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
           disabled={adding}
-          placeholder="Participant name"
+          placeholder={t.participants.namePlaceholder}
           type="text"
           value={nameInput}
           onChange={(e) => {
             setNameInput(e.target.value);
-            setError('');
+            setError(undefined);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -110,12 +114,12 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
           type="button"
           onClick={() => void handleAdd()}
         >
-          {adding ? 'Adding\u2026' : 'Add'}
+          {adding ? t.participants.adding : t.participants.add}
         </button>
       </div>
 
       {/* Inline error */}
-      {error ? <p className="mt-1 text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="mt-1 text-sm text-red-600" role="alert">{t.errors[error]}</p> : null}
     </section>
   );
 }

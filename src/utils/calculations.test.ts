@@ -58,19 +58,23 @@ function sum(amounts: number[]): number {
 
 describe("formatCurrency", () => {
   it("formats 1500 as $1.500 (CLP locale)", () => {
-    expect(formatCurrency(1500)).toBe("$1.500");
+    expect(formatCurrency(1500, "es-CL")).toBe("$1.500");
   });
 
   it("formats 0 as $0", () => {
-    expect(formatCurrency(0)).toBe("$0");
+    expect(formatCurrency(0, "es-CL")).toBe("$0");
   });
 
   it("formats 999 as $999", () => {
-    expect(formatCurrency(999)).toBe("$999");
+    expect(formatCurrency(999, "es-CL")).toBe("$999");
   });
 
   it("formats 10000 as $10.000", () => {
-    expect(formatCurrency(10000)).toBe("$10.000");
+    expect(formatCurrency(10000, "es-CL")).toBe("$10.000");
+  });
+
+  it("names the currency in English, where $ would read as dollars", () => {
+    expect(formatCurrency(23656, "en-US")).toBe("CLP\u00a023,656");
   });
 });
 

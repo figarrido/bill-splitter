@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { CHECK_FAILED, NO_SESSION } from './messages';
 
 const { captchaToken, signInAnonymously, startSession } = vi.hoisted(() => ({
   captchaToken: vi.fn(),
@@ -42,16 +41,16 @@ it('signs in without Turnstile when there is no site key', async () => {
 });
 
 it('signs nobody in when the check fails', async () => {
-  captchaToken.mockReset().mockResolvedValue({ ok: false, error: CHECK_FAILED });
+  captchaToken.mockReset().mockResolvedValue({ ok: false, error: 'checkFailed' });
   const signIn = await newPage();
-  expect(await signIn()).toEqual({ ok: false, error: CHECK_FAILED });
+  expect(await signIn()).toEqual({ ok: false, error: 'checkFailed' });
   expect(signInAnonymously).not.toHaveBeenCalled();
 });
 
 it('says when Supabase refuses the token, and tries again with a new one', async () => {
   signInAnonymously.mockResolvedValueOnce({ data: { session: null }, error: { code: 'captcha_failed' } });
   const signIn = await newPage();
-  expect(await signIn()).toEqual({ ok: false, error: CHECK_FAILED });
+  expect(await signIn()).toEqual({ ok: false, error: 'checkFailed' });
   expect(await signIn()).toEqual({ ok: true, data: null });
   expect(signInAnonymously).toHaveBeenLastCalledWith({ options: { captchaToken: 't2' } });
 });
@@ -59,5 +58,5 @@ it('says when Supabase refuses the token, and tries again with a new one', async
 it('keeps its own message for any other refusal', async () => {
   signInAnonymously.mockResolvedValue({ data: { session: null }, error: { code: 'over_request_rate_limit' } });
   const signIn = await newPage();
-  expect(await signIn()).toEqual({ ok: false, error: NO_SESSION });
+  expect(await signIn()).toEqual({ ok: false, error: 'noSession' });
 });
