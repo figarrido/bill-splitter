@@ -92,7 +92,7 @@ Keep them fast; the whole suite should stay under a minute:
 - **Actions**: Server actions in `src/actions/` (data-access functions using Supabase)
 - **Utils**: Pure utility functions in `src/utils/` (calculations, formatting — no side effects)
 - **Lib**: External service clients in `src/lib/` (Supabase client `supabase.ts`, shadcn `utils.ts`)
-- **Session**: creating a bill signs the organizer in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill`, which returns what a participant may see. A new column shows there only if you add it.
+- **Session**: creating a bill signs the organizer in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. With `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, it first gets a Cloudflare Turnstile token (`src/lib/turnstile.ts`), loaded only then. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill`, which returns what a participant may see. A new column shows there only if you add it.
 - **Types**: Shared TypeScript types in `src/types/`
 - **Tests**: Co-located with source using `*.test.ts(x)` naming, setup in `src/test/`
 
