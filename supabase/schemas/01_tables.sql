@@ -26,6 +26,7 @@ grant execute on function public.new_bill_code() to authenticated, service_role;
 -- code: its address, /b/<code>
 -- share_token: its address before the code, /bills/<share_token>; links already sent still use it
 -- organizer_id: the signed-in user who created it; null for bills from before sign-in, or once that user is deleted
+-- discount_percentage, with discount_cap as the most it takes off, or discount_amount, or none: off what the items cost after their own discounts
 create table if not exists public.bills (
   bill_id        uuid primary key default gen_random_uuid(),
   name           text not null,
@@ -33,7 +34,10 @@ create table if not exists public.bills (
   tip_percentage integer not null default 10,
   organizer_id   uuid default auth.uid() references auth.users(id) on delete set null,
   created_at     timestamptz not null default now(),
-  code           text not null default public.new_bill_code()
+  code           text not null default public.new_bill_code(),
+  discount_percentage integer,
+  discount_amount     integer,
+  discount_cap        integer
 );
 
 -- Items: line items belonging to a bill, price in the smallest unit of the currency (for CLP, the peso)
