@@ -104,7 +104,7 @@ export async function updateItem(
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   try {
     const supabase = await sessionClient();
-    const { error } = await supabase.from('items').delete().eq('item_id', itemId);
+    const { error } = await supabase.from('items').delete().eq('item_id', itemId).select('item_id').single();
     if (error) {return { ok: false, error: error.message };}
     return { ok: true, data: null };
   } catch (err) {

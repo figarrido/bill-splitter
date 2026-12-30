@@ -3,7 +3,7 @@
 import { NO_SESSION } from '@/lib/messages';
 import { sessionClient, userId } from '@/lib/supabase';
 
-import type { ActionResult, Bill } from '@/types/index';
+import type { ActionResult, Bill, BillView } from '@/types/index';
 
 /**
  * Creates a new bill with the given name, organized by the signed-in user.
@@ -57,8 +57,28 @@ export async function getMyBills(): Promise<ActionResult<Bill[]>> {
 }
 
 /**
- * Fetches a bill by its share token (the URL-safe identifier).
+ * Reads a bill for its view link: anyone with the token, with no session.
  * Returns an error if no bill matches the token.
+ */
+export async function viewBill(shareToken: string): Promise<ActionResult<BillView>> {
+  try {
+    const supabase = await sessionClient();
+    const { data, error } = await supabase.rpc('view_bill', { token: shareToken });
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    if (data === null) {
+      return { ok: false, error: 'Bill not found' };
+    }
+    // The function in supabase/schemas/04_functions.sql builds exactly this
+    return { ok: true, data: data as unknown as BillView };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Fetches a bill by its share token, for its organizer: to anyone else it doesn't exist.
  */
 export async function getBillByShareToken(shareToken: string): Promise<ActionResult<Bill>> {
   try {
@@ -149,7 +169,10 @@ export async function deleteBill(billId: string): Promise<ActionResult<null>> {
     const { error } = await supabase
       .from('bills')
       .delete()
-      .eq('bill_id', billId);
+      .eq('bill_id', billId)
+      // An error when it deletes nothing: the policies hide a bill from everyone but its organizer
+      .select('bill_id')
+      .single();
 
     if (error) {
       return { ok: false, error: error.message };
