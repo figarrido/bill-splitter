@@ -1,16 +1,23 @@
-import type { BillShares, BillToSplit, ParticipantShare, ViewParticipant } from "@/types/index";
+import type { BillShares, BillToSplit, ParticipantShare, ViewItem, ViewParticipant } from "@/types/index";
 
 /** Pesos in a dictionary's `locale`: "$23.656" in Spanish, "CLP 23,656" in English, where "$" would read as dollars. */
 export function formatCurrency(amount: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
 }
 
+/** How many units of an item somebody who had it had: one unless stated. */
+export function unitsOf(item: Pick<ViewItem, "units">, participantId: string): number {
+  return item.units?.[participantId] ?? 1;
+}
+
 /**
  * Computes every amount of a bill: each participant's part of each item and of the tip, their share, and the totals.
  *
- * An item's cost (price × quantity) is split evenly among its assignees; the remainder goes to the one whose
- * name sorts first. The tip is split in proportion to what each participant had, rounded down; the last participant
- * absorbs the rest, which includes the tip of unassigned items.
+ * In this order:
+ * 1. Units: an item's cost (price × quantity) is split among its assignees in proportion to their units, rounded down;
+ *    the remainder goes to the one whose name sorts first. Units need not add up to the quantity.
+ * 2. Tip: split in proportion to what each participant had, rounded down; the last participant absorbs the rest,
+ *    which includes the tip of unassigned items.
  *
  * With at least one participant, the shares add up to the bill's total less the cost of its unassigned items.
  */
@@ -26,10 +33,12 @@ export function calculateShares({ items, participants, tip_percentage }: BillToS
       .sort((a, b) => a.name.localeCompare(b.name));
 
     const cost = item.price * item.quantity;
-    const base = Math.floor(cost / assignees.length);
-    const remainder = cost % assignees.length;
+    const units = assignees.map((p) => unitsOf(item, p.participant_id));
+    const allUnits = units.reduce((sum, n) => sum + n, 0);
+    const amounts = units.map((n) => Math.floor((cost * n) / allUnits));
+    const remainder = cost - amounts.reduce((sum, amount) => sum + amount, 0);
     assignees.forEach((participant, i) => {
-      itemParts.get(participant.participant_id)?.push({ item_id: item.item_id, amount: base + (i === 0 ? remainder : 0) });
+      itemParts.get(participant.participant_id)?.push({ item_id: item.item_id, amount: amounts[i] + (i === 0 ? remainder : 0) });
     });
   }
 
