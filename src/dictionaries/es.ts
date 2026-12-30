@@ -37,6 +37,7 @@ const es = {
     noParticipants: 'Todavía no hay nadie en esta cuenta.',
     subtotal: 'Subtotal',
     itemDiscounts: 'Descuentos en ítems',
+    billDiscount: 'Descuento de la cuenta',
     tipShare: 'Propina',
     total: 'Total',
   },
@@ -96,6 +97,9 @@ const es = {
     percentage: 'Descuento en porcentaje',
     amount: 'Descuento en pesos',
     applied: 'con descuento',
+    add: 'Agregar descuento',
+    cap: 'Tope (opcional)',
+    takesOff: 'Se descuentan',
   },
   participants: {
     title: 'Participantes',

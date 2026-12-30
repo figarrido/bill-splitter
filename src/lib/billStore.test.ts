@@ -5,6 +5,7 @@ import { createBillStore } from './billStore';
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
   updateBillTip: vi.fn(),
+  updateBillDiscount: vi.fn(),
   addItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
@@ -241,4 +242,23 @@ it('saves both kinds of an item discount together, and clears it', async () => {
     ['schop', { discount_percentage: null, discount_amount: 500 }],
     ['schop', { discount_amount: null }],
   ]);
+});
+
+it("saves only what changed of the bill's discount, and marks it when it fails", async () => {
+  const bill = store();
+  bill.editBill({ discount_percentage: 30, discount_amount: null });
+  await bill.settled();
+  actions.updateBillDiscount.mockResolvedValueOnce(failure);
+  bill.editBill({ discount_cap: 10000 });
+  await bill.settled();
+  expect(actions.updateBillDiscount).toHaveBeenLastCalledWith('b1', { discount_cap: 10000 });
+  expect(bill.getState().errors).toEqual({ 'bill.discount_cap': 'notSaved' });
+  bill.retry();
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({});
+  // All three in one save: the database refuses an amount with a cap
+  bill.editBill({ discount_percentage: null, discount_amount: 5000, discount_cap: null });
+  await bill.settled();
+  expect(actions.updateBillDiscount).toHaveBeenLastCalledWith('b1', { discount_percentage: null, discount_amount: 5000, discount_cap: null });
+  expect(actions.updateBillTip).not.toHaveBeenCalled();
 });

@@ -1,9 +1,9 @@
-import { updateBillName, updateBillTip } from '@/actions/bill';
+import { updateBillDiscount, updateBillName, updateBillTip } from '@/actions/bill';
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { addParticipant, deleteParticipant, setAssignees } from '@/actions/participant';
 import { unitsOf } from '@/utils/calculations';
 
-import type { ActionResult, BillToSplit, ErrorCode, Units, ViewItem } from '@/types/index';
+import type { ActionResult, BillDiscount, BillToSplit, ErrorCode, Units, ViewItem } from '@/types/index';
 
 /** The bill as its organizer sees it: with every change made, saved or not. */
 export interface BillState extends BillToSplit {
@@ -12,9 +12,10 @@ export interface BillState extends BillToSplit {
   errors: Partial<Record<string, ErrorCode>>;
 }
 
-type BillFields = Pick<BillState, 'name' | 'tip_percentage'>;
+type BillFields = Pick<BillState, 'name' | 'tip_percentage'> & BillDiscount;
 type ItemFields = Pick<ViewItem, (typeof ITEM_FIELDS)[number]>;
 
+const DISCOUNT_FIELDS = ['discount_percentage', 'discount_amount', 'discount_cap'] as const;
 const ITEM_FIELDS = ['name', 'price', 'quantity', 'discount_percentage', 'discount_amount'] as const;
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Whether the same people had both, with the same units. */
@@ -37,7 +38,7 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
 
   // What the server surely has. A failed save may have arrived, so it takes its fields away from here;
   // null is an item or participant whose first save failed.
-  const savedBill: Partial<BillFields> = { name: initial.name, tip_percentage: initial.tip_percentage };
+  const savedBill: Partial<BillFields> = { ...initial };
   const savedItems = new Map<string, Partial<ViewItem> | null>(initial.items.map((item) => [item.item_id, { ...item }]));
   const savedParticipants = new Map<string, true | null>(initial.participants.map((p) => [p.participant_id, true]));
 
@@ -78,6 +79,13 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
     if (savedBill.tip_percentage !== tip_percentage) {
       const sent = await send(['bill.tip_percentage'], () => updateBillTip(billId, tip_percentage));
       savedBill.tip_percentage = sent ? tip_percentage : undefined;
+    }
+    const now = state;
+    const changed = DISCOUNT_FIELDS.filter((field) => savedBill[field] !== now[field]);
+    if (changed.length > 0) {
+      const patch: BillDiscount = Object.fromEntries(changed.map((field) => [field, now[field]]));
+      const sent = await send(changed.map((field) => `bill.${field}`), () => updateBillDiscount(billId, patch));
+      Object.assign(savedBill, sent ? patch : Object.fromEntries(changed.map((field) => [field, undefined])));
     }
   }
 

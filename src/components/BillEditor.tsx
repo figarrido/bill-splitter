@@ -36,10 +36,12 @@ interface BillEditorProps {
 const leftUnsaved = new Map<string, BillStore>();
 
 /** Two moments: writing down what the paper says, and saying who had what. */
-export default function BillEditor({ bill: { bill_id: billId, code, name, tip_percentage }, participants, items, t }: BillEditorProps) {
+export default function BillEditor({ bill: { bill_id: billId, code, name, tip_percentage, discount_percentage, discount_amount, discount_cap }, participants, items, t }: BillEditorProps) {
   const router = useRouter();
   // eslint-disable-next-line react/hook-use-state -- the same store for as long as the page is open
-  const [store] = useState(() => leftUnsaved.get(billId) ?? createBillStore(billId, { name, tip_percentage, participants, items }));
+  const [store] = useState(() => leftUnsaved.get(billId) ?? createBillStore(billId, {
+    name, tip_percentage, discount_percentage, discount_amount, discount_cap, participants, items,
+  }));
   const bill = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [assigning, setAssigning] = useState(false);
   const assignRef = useRef<HTMLButtonElement>(null);

@@ -29,7 +29,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
     notFound();
   }
   const bill = billResult.data;
-  const { participants, hasUnassignedItems } = calculateShares(bill);
+  const { participants, billDiscount: wholeDiscount, hasUnassignedItems } = calculateShares(bill);
 
   return (
     <PageShell>
@@ -39,6 +39,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
           <div className="min-w-0">
             <h1 className="type-title wrap-anywhere">{bill.name}</h1>
             <p className="text-muted-foreground">{t.view.tip}: {bill.tip_percentage}%</p>
+            {wholeDiscount > 0 ? <p className="text-muted-foreground">{t.view.billDiscount}: −{formatCurrency(wholeDiscount, t.locale)}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link className={buttonVariants({ variant: 'link' })} href="/">
@@ -64,7 +65,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
         {participants.length === 0 ? (
           <p className="bg-card p-4 text-muted-foreground">{t.view.noParticipants}</p>
         ) : (
-          participants.map(({ participant, subtotal, itemDiscounts, tip, share }) => (
+          participants.map(({ participant, subtotal, itemDiscounts, billDiscount, tip, share }) => (
             <div key={participant.participant_id} className="bg-card p-4">
               <p className="type-label wrap-anywhere">{participant.name}</p>
               <div className="type-receipt mt-2 space-y-1">
@@ -76,6 +77,12 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t.view.itemDiscounts}</span>
                     <span>−{formatCurrency(itemDiscounts, t.locale)}</span>
+                  </div>
+                ) : null}
+                {billDiscount > 0 ? (
+                  <div className="flex justify-between gap-4 text-muted-foreground">
+                    <span>{t.view.billDiscount}</span>
+                    <span>−{formatCurrency(billDiscount, t.locale)}</span>
                   </div>
                 ) : null}
                 <div className="flex justify-between text-muted-foreground">

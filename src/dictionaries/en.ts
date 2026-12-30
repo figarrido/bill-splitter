@@ -35,6 +35,7 @@ const en: Dictionary = {
     noParticipants: 'Nobody is on this bill yet.',
     subtotal: 'Subtotal',
     itemDiscounts: 'Item discounts',
+    billDiscount: 'Bill discount',
     tipShare: 'Tip',
     total: 'Total',
   },
@@ -94,6 +95,9 @@ const en: Dictionary = {
     percentage: 'Discount as a percentage',
     amount: 'Discount in pesos',
     applied: 'discounted',
+    add: 'Add a discount',
+    cap: 'Up to (optional)',
+    takesOff: 'Takes off',
   },
   participants: {
     title: 'Participants',
