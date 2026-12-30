@@ -15,6 +15,7 @@ as $$
     'items', coalesce((
       select jsonb_agg(jsonb_build_object(
         'item_id', i.item_id, 'name', i.name, 'price', i.price, 'quantity', i.quantity,
+        'discount_percentage', i.discount_percentage, 'discount_amount', i.discount_amount,
         'assignee_ids', coalesce((select jsonb_agg(ip.participant_id) from public.item_participants ip where ip.item_id = i.item_id), '[]'),
         -- Only of those who had other than one
         'units', coalesce((select jsonb_object_agg(ip.participant_id, ip.units) from public.item_participants ip where ip.item_id = i.item_id and ip.units <> 1), '{}')
