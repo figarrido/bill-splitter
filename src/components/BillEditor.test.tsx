@@ -259,3 +259,23 @@ it('reads the page again when it is left after a change, once everything is save
   await waitFor(() => { expect(router.refresh).toHaveBeenCalled(); });
   expect(actions.updateItem).toHaveBeenCalledWith('schop', { name: 'Schop grande' });
 });
+
+it('gives each participant a new field, which is what turns capitals on in an iPhone, and never leaves the page without one in use', () => {
+  edit([], []);
+  const first = participantField();
+  first.focus();
+  type('Ana');
+  const lost = vi.fn();
+  document.addEventListener('focusout', (e) => { if (!e.relatedTarget) { lost(); } });
+  enter();
+
+  expect(participantField()).not.toBe(first);
+  expect(participantField()).toHaveFocus();
+  expect(participantField()).toHaveAttribute('autocapitalize', 'words');
+  expect(first).not.toBeInTheDocument();
+  expect(lost).not.toHaveBeenCalled();
+
+  type('pablo');
+  enter();
+  expect(screen.getByRole('button', { name: 'Quitar a Pablo' })).toBeInTheDocument();
+});

@@ -2,16 +2,17 @@
 
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import FieldError from '@/components/FieldError';
 import Button from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { type Dictionary } from '@/dictionaries/es';
 import { type BillState, type BillStore } from '@/lib/billStore';
-import { leaves, moveOnEnter } from '@/lib/fields';
+import { focusField, leaves, moveOnEnter } from '@/lib/fields';
 import { cn } from '@/lib/utils';
 import { type ErrorCode } from '@/types/index';
-import { fill } from '@/utils/text';
+import { capitalize, fill } from '@/utils/text';
 
 interface ParticipantsSectionProps {
   bill: BillState;
@@ -22,18 +23,31 @@ interface ParticipantsSectionProps {
 export default function ParticipantsSection({ bill, store, t }: ParticipantsSectionProps) {
   const [name, setName] = useState('');
   const [error, setError] = useState<ErrorCode>();
+  // The fields on the page, by number: one, or for an instant the used one and the next
+  const [fields, setFields] = useState([0]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   function add() {
-    const problem = name.trim() ? store.addParticipant(name) : 'emptyParticipantName';
+    const problem = name.trim() ? store.addParticipant(capitalize(name.trim())) : 'emptyParticipantName';
     setError(problem);
     if (!problem) {
       setName('');
     }
+    return !problem;
   }
+  /**
+   * An iPhone turns capitals on when a field gets the focus, not when it is emptied: each name gets a new field.
+   * Both are on the page while the focus goes from one to the other, or the keyboard would close.
+   */
   function addAndStay() {
-    add();
-    inputRef.current?.focus();
+    const next = fields[0] + 1;
+    if (flushSync(add)) {
+      flushSync(() => { setFields([fields[0], next]); });
+    }
+    if (inputRef.current) {
+      focusField(inputRef.current);
+    }
+    setFields((shown) => shown.slice(-1));
   }
 
   return (
@@ -67,8 +81,12 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
       ) : null}
 
       <div className="flex gap-2">
+        {fields.map((number, i) => {
+          const isLast = i === fields.length - 1;
+          return (
         <Input
-          ref={inputRef}
+          key={number}
+          ref={isLast ? inputRef : undefined}
           aria-describedby={error ? 'participant-name-error' : undefined}
           aria-invalid={error !== undefined}
           autoCapitalize="words"
@@ -76,7 +94,7 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
           autoCorrect="off"
           className="flex-1"
           enterKeyHint="next"
-          id="participant-name"
+          id={isLast ? 'participant-name' : undefined}
           placeholder={t.participants.namePlaceholder}
           type="text"
           value={name}
@@ -98,6 +116,8 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
             }
           }}
         />
+          );
+        })}
         {/* The field keeps the focus, and with it the keyboard */}
         <Button variant="secondary" onClick={addAndStay} onMouseDown={(e) => { e.preventDefault(); }}>
           {t.participants.add}
