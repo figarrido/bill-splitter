@@ -233,6 +233,8 @@ underline, so it doesn't compete with the pink button.
 "more" button, no dropdown. A long name wraps inside its chip. Unselected: `card` with a 1px `input` border. Draw both borders
 inside the chip, so nothing moves when it is tapped.
 - *Edit screen* (several can be on): one tap per participant. A 20px icon at the start is always there, plus or check.
+  With two or more on, "No fue parejo" sits at the right of "Entre 2", over the chips: it turns each selected chip into its name and ×n
+  between two 48px buttons, minus and plus (at one, a cross that takes them off). "Dividir parejo" goes back to one each.
 - *View link* (one at a time): "Todos" first, no icon at the start. The check there means settled and goes after the name.
 
 **Receipt.** `card` on the page, 16px padding, the bill's name in `title` and the date under it, centered. Each item is
