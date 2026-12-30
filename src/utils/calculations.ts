@@ -1,4 +1,4 @@
-import type { BillDiscount, BillShares, BillToSplit, Discount, ItemAmounts, ParticipantShare, ViewItem, ViewParticipant } from "@/types/index";
+import type { BillDiscount, BillShares, BillToSplit, Discount, ItemAmounts, ParticipantShare, ViewItem } from "@/types/index";
 
 /** Pesos in a dictionary's `locale`: "$23.656" in Spanish, "CLP 23,656" in English, where "$" would read as dollars. */
 export function formatCurrency(amount: number, locale: string): string {
@@ -28,87 +28,128 @@ export function isValidDiscount(discount: BillDiscount): boolean {
 
 const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
 
-/** Splits an amount in proportion to units, rounded down; what is left goes to the first one. */
-function split(amount: number, units: number[]): number[] {
-  const parts = units.map((n) => Math.floor((amount * n) / sum(units)));
-  return parts.map((part, i) => (i === 0 ? part + amount - sum(parts) : part));
+/** Adds `left` to the first value or, when it takes away, to as many as it needs: none goes below zero. */
+function settle(values: number[], left: number): number[] {
+  return values.map((value) => {
+    const taken = Math.max(left, -value);
+    left -= taken;
+    return value + taken;
+  });
 }
 
 /**
- * Computes every amount of a bill: each participant's part of each item, of the bill discount and of the tip, their share, and the totals.
+ * Computes every amount of a bill: each participant's part of each item, of the discounts and of the tip, their share,
+ * what is pending, and the totals.
  *
  * In this order:
- * 1. Units: an item's amount (price × quantity) is split among its assignees in proportion to their units, rounded down;
- *    the remainder goes to the one whose name sorts first. Units need not add up to the quantity.
- * 2. Item discount: off the item's whole amount, never more than it. What is left, its cost, is split in the same way.
- * 3. Bill discount: an amount, or a percentage of what the items cost after their own discounts, up to its cap; never
- *    more than they cost. Spread in proportion to each participant's items after their discounts, in whole pesos, so an
- *    unassigned item keeps its part of it.
- * 4. Tip: on the subtotal, which is before discounts. Split in proportion to each participant's items before discounts,
- *    rounded down; the last participant absorbs the rest, which includes the tip of unassigned items.
+ * 1. Units: an item's amount (price × quantity) is split among its assignees in proportion to their units, which need
+ *    not add up to the quantity.
+ * 2. Item discount: off the item's whole amount, never more than it, and split in the same way. What is left is its cost.
+ * 3. Bill discount: an amount, or a percentage of what the items cost, up to its cap; never more than they cost. Spread
+ *    in proportion to each participant's cost.
+ * 4. Tip: a percentage of the subtotal, which is before any discount. Spread in proportion to each participant's items
+ *    before discounts.
+ * 5. Rounding: until here the bill's own amounts are whole pesos and the parts are exact fractions. Each share is then
+ *    rounded to the nearest peso, half up, and the payer takes the difference; with no payer, or one who owes nothing,
+ *    whoever has the largest share, ties by name. Nobody goes below zero: what they can't take, the next largest does.
  *
- * With at least one participant, the shares add up to the bill's total less what its unassigned items cost
- * after their part of the discounts.
+ * Unassigned items keep their part of the bill discount and of the tip. All of it is pending, in nobody's share:
+ * the shares plus the pending amount are always the bill's total.
+ *
+ * The parts add up to the share. They are rounded by running total, so each is within a peso of its exact amount and
+ * one with no fraction stays as it is. The payer's difference goes to their tip; with none, to their bill discount;
+ * with neither, to an item, first one that was split.
  */
-export function calculateShares({ items, participants, tip_percentage, discount_cap, ...discount }: BillToSplit): BillShares {
+export function calculateShares({ items, participants, tip_percentage, discount_cap, payer_id, ...discount }: BillToSplit): BillShares {
   const amounts = items.map((item): ItemAmounts => {
     const amount = item.price * item.quantity;
-    const discount = discountOn(amount, item);
-    return { item_id: item.item_id, amount, discount, cost: amount - discount };
+    const off = discountOn(amount, item);
+    return { item_id: item.item_id, amount, discount: off, cost: amount - off };
   });
   const subtotal = sum(amounts.map((item) => item.amount));
   const itemDiscounts = sum(amounts.map((item) => item.discount));
   const cost = subtotal - itemDiscounts;
   const billDiscount = Math.min(discountOn(cost, discount), discount_cap ?? Infinity);
-  const tip = Math.round((tip_percentage / 100) * subtotal);
+  const tip = percentOf(subtotal, tip_percentage);
+  const total = cost - billDiscount + tip;
 
-  const itemParts = new Map<string, ItemAmounts[]>(participants.map((p) => [p.participant_id, []]));
-  items.forEach((item, i) => {
-    const assignees = item.assignee_ids
-      .map((id) => participants.find((p) => p.participant_id === id))
-      .filter((p): p is ViewParticipant => p !== undefined)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    const units = assignees.map((p) => unitsOf(item, p.participant_id));
-    const amountParts = split(amounts[i].amount, units);
-    const costParts = split(amounts[i].cost, units);
-    assignees.forEach((participant, j) => {
-      const [amount, cost] = [amountParts[j], costParts[j]];
-      itemParts.get(participant.participant_id)?.push({ item_id: item.item_id, amount, discount: amount - cost, cost });
+  const unitsPerItem = items.map((item) => sum(participants.map((p) => (item.assignee_ids.includes(p.participant_id) ? unitsOf(item, p.participant_id) : 0))));
+  // Every fraction below is a whole number of 1 / whole pesos, a denominator they all share, so none is ever approximate
+  const allUnits = unitsPerItem.reduce((product, units) => product * BigInt(units || 1), BigInt(1));
+  const costOr1 = BigInt(cost || 1);
+  const subtotalOr1 = BigInt(subtotal || 1);
+  const whole = allUnits * costOr1 * subtotalOr1;
+  const round = (exact: bigint) => Number((exact * BigInt(2) + whole) / (whole * BigInt(2)));
+
+  const parts = participants.map((participant) => {
+    const had = items.flatMap((item, i) => (item.assignee_ids.includes(participant.participant_id)
+      ? [{ ...amounts[i], part: (BigInt(unitsOf(item, participant.participant_id)) * whole) / BigInt(unitsPerItem[i]) }]
+      : []));
+    let exact = BigInt(0);
+    /** Adds a line to the exact share. Returns what it adds to the rounded one. */
+    function add(line: bigint): number {
+      const before = round(exact);
+      exact += line;
+      return round(exact) - before;
+    }
+    const lines = had.map(({ item_id, amount, discount: off, part }) => {
+      const mine = add(BigInt(amount) * part);
+      const mineOff = 0 - add(BigInt(-off) * part);
+      return { item_id, amount: mine, discount: mineOff, cost: mine - mineOff, wasSplit: part !== whole };
     });
+    const exactOf = (key: 'amount' | 'cost') => had.reduce((all, item) => all + BigInt(item[key]) * item.part, BigInt(0));
+    const discountPart = 0 - add((BigInt(-billDiscount) * exactOf('cost')) / costOr1);
+    const tipPart = add((BigInt(tip) * exactOf('amount')) / subtotalOr1);
+    return { participant, exact, lines, discountPart, tipPart };
   });
 
-  // By running total, so that the parts add up to the discount and nobody gets more than their items cost
-  let costSoFar = 0;
-  const discountUpTo = (part: number) => (cost === 0 ? 0 : Math.floor((billDiscount * part) / cost));
-  let tipLeft = tip;
-  const shares = participants.map((participant, i): ParticipantShare => {
-    const parts = itemParts.get(participant.participant_id) ?? [];
-    const had = sum(parts.map((part) => part.amount));
-    const costPart = sum(parts.map((part) => part.cost));
-    const discountPart = discountUpTo(costSoFar + costPart) - discountUpTo(costSoFar);
-    costSoFar += costPart;
-    const isLast = i === participants.length - 1;
-    const tipPart = isLast || subtotal === 0 ? tipLeft : Math.floor((had / subtotal) * tip);
-    tipLeft -= tipPart;
-    return {
-      participant,
-      items: parts,
-      subtotal: had,
-      itemDiscounts: sum(parts.map((part) => part.discount)),
-      billDiscount: discountPart,
-      tip: tipPart,
-      share: costPart - discountPart + tipPart,
-    };
-  });
+  const pending = round(BigInt(total) * whole - parts.reduce((all, part) => all + part.exact, BigInt(0)));
+  // Who takes the difference, in order
+  const takers = parts.filter((part) => part.exact > 0).sort((a, b) =>
+    Number(b.participant.participant_id === payer_id) - Number(a.participant.participant_id === payer_id)
+    || Number(b.exact > a.exact) - Number(b.exact < a.exact)
+    || a.participant.name.localeCompare(b.participant.name, 'es'));
+  const rounded = takers.map((part) => round(part.exact));
+  const settled = settle(rounded, total - pending - sum(rounded));
+  const differences = new Map(takers.map((part, i) => [part, settled[i] - rounded[i]]));
 
   return {
-    participants: shares,
+    participants: parts.map((part): ParticipantShare => {
+      const { participant, lines } = part;
+      let { discountPart, tipPart } = part;
+      const difference = differences.get(part) ?? 0;
+      if (tipPart > 0 && tipPart + difference >= 0) {
+        tipPart += difference;
+      } else if (discountPart > 0 && discountPart - difference >= 0) {
+        discountPart -= difference;
+      } else if (difference !== 0) {
+        const order = lines.toSorted((a, b) => Number(b.wasSplit) - Number(a.wasSplit) || b.cost - a.cost);
+        const costs = settle([...order.map((line) => line.cost), tipPart], difference);
+        order.forEach((line, i) => {
+          line.amount += costs[i] - line.cost;
+          line.cost = costs[i];
+        });
+        tipPart = costs[order.length];
+      }
+      const itemParts = lines.map(({ wasSplit: _, ...line }) => line);
+      const had = sum(itemParts.map((line) => line.amount));
+      const off = sum(itemParts.map((line) => line.discount));
+      return {
+        participant,
+        items: itemParts,
+        subtotal: had,
+        itemDiscounts: off,
+        billDiscount: discountPart,
+        tip: tipPart,
+        share: had - off - discountPart + tipPart,
+      };
+    }),
     items: amounts,
     subtotal,
     itemDiscounts,
     billDiscount,
     tip,
-    total: cost - billDiscount + tip,
-    hasUnassignedItems: items.some((item) => item.assignee_ids.length === 0),
+    total,
+    unassigned: { count: unitsPerItem.filter((units) => units === 0).length, amount: pending },
   };
 }

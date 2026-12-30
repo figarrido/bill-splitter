@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { calculateShares, formatCurrency } from "@/utils/calculations";
 
-import type { BillDiscount, BillShares, ItemWithAssignees, Participant } from "@/types";
+import type { BillDiscount, BillShares, BillToSplit, ItemWithAssignees, Participant } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -41,8 +41,8 @@ const alice = makeParticipant("Alice", "zzz-alice-uuid");
 const bob = makeParticipant("Bob", "aaa-bob-uuid");
 const charlie = makeParticipant("Charlie", "mmm-charlie-uuid");
 
-function sharesOf(items: ItemWithAssignees[], participants: Participant[], tip_percentage = 0, discount: BillDiscount = {}): BillShares {
-  return calculateShares({ items, participants, tip_percentage, ...discount });
+function sharesOf(items: ItemWithAssignees[], participants: Participant[], tip_percentage = 0, rest: BillDiscount & Pick<BillToSplit, "payer_id"> = {}): BillShares {
+  return calculateShares({ items, participants, tip_percentage, ...rest });
 }
 
 /** One amount per participant, by name. */
@@ -94,7 +94,7 @@ describe("calculateShares: items", () => {
       billDiscount: 0,
       tip: 0,
       total: 0,
-      hasUnassignedItems: false,
+      unassigned: { count: 0, amount: 0 },
     });
   });
 
@@ -115,10 +115,10 @@ describe("calculateShares: items", () => {
     expect(byName(bill, "share")).toEqual({ Alice: 4, Bob: 3, Charlie: 3 });
   });
 
-  it("gives the whole remainder to that one participant", () => {
-    // 11 / 3 = 3 remainder 2
+  it("takes from that one participant what the others' rounding is over", () => {
+    // 11 / 3 = 3,67: 4 for the others
     const item = makeItem(11, [alice.participant_id, bob.participant_id, charlie.participant_id]);
-    expect(byName(sharesOf([item], [alice, bob, charlie]), "share")).toEqual({ Alice: 5, Bob: 3, Charlie: 3 });
+    expect(byName(sharesOf([item], [alice, bob, charlie]), "share")).toEqual({ Alice: 3, Bob: 4, Charlie: 4 });
   });
 
   it("applies quantity multiplier (price × quantity)", () => {
@@ -132,7 +132,7 @@ describe("calculateShares: items", () => {
     expect(byName(sharesOf([item], [alice, bob, charlie]), "share")).toEqual({ Alice: 3, Bob: 2, Charlie: 2 });
   });
 
-  it("gives each participant their part of each item they had, and adds the parts up", () => {
+  it("gives each participant their part of each item they had, and the odd peso goes to a shared one", () => {
     const shared = makeItem(7, [alice.participant_id, bob.participant_id]);
     const own = makeItem(20, [bob.participant_id]);
     const free = makeItem(0, [alice.participant_id]);
@@ -166,10 +166,10 @@ describe("calculateShares: units", () => {
     expect(byName(bill, "share")).toEqual({ Alice: 3750, Bob: 1250 });
   });
 
-  it("gives what doesn't divide to whoever sorts first", () => {
-    // 100 / 3: Bob's two units are 66,67
+  it("rounds each part to the nearest peso", () => {
+    // 100 / 3: Alice's unit is 33,33 and Bob's two are 66,67
     const bill = sharesOf([fries({ [bob.participant_id]: 2 }, 100)], [alice, bob]);
-    expect(byName(bill, "share")).toEqual({ Alice: 34, Bob: 66 });
+    expect(byName(bill, "share")).toEqual({ Alice: 33, Bob: 67 });
   });
 
   it("ignores the units of somebody who didn't have it", () => {
@@ -290,11 +290,8 @@ describe("calculateShares: tip", () => {
     expect(bill).toMatchObject({ subtotal: 350, tip: 35, total: 385 });
   });
 
-  it("last participant absorbs rounding: alice:15, bob:15, tip=3 (sum=3 exact)", () => {
-    const items = [makeItem(15, [alice.participant_id]), makeItem(15, [bob.participant_id])];
-    expect(byName(sharesOf(items, [alice, bob], 10), "tip")).toEqual({ Alice: 1, Bob: 2 });
-    // last in the bill's order, not by name
-    expect(byName(sharesOf(items, [bob, alice], 10), "tip")).toEqual({ Alice: 2, Bob: 1 });
+  it("is rounded half up and exactly: 29% of 50 is 14,5", () => {
+    expect(sharesOf([makeItem(50, [alice.participant_id])], [alice], 29)).toMatchObject({ tip: 15, total: 65 });
   });
 
   it("returns all zeros when the subtotal is 0 (no division by zero)", () => {
@@ -317,15 +314,22 @@ describe("calculateShares: tip", () => {
 });
 
 describe("calculateShares: unassigned items", () => {
-  it("count in the bill total but in no participant's items, and are flagged", () => {
-    const bill = sharesOf([makeItem(100, []), makeItem(50, [alice.participant_id])], [alice, bob]);
-    expect(byName(bill, "subtotal")).toEqual({ Alice: 50, Bob: 0 });
-    expect(bill).toMatchObject({ subtotal: 150, total: 150, hasUnassignedItems: true });
+  it("neither their cost nor their tip is in anyone's share: both are pending", () => {
+    const bill = sharesOf([makeItem(10000, []), makeItem(5000, [alice.participant_id])], [alice, bob], 10);
+    expect(byName(bill, "share")).toEqual({ Alice: 5500, Bob: 0 });
+    expect(bill).toMatchObject({ subtotal: 15000, total: 16500, unassigned: { count: 1, amount: 11000 } });
   });
 
-  it("their tip goes to the last participant, like the rest of the tip's rounding", () => {
-    const bill = sharesOf([makeItem(100, []), makeItem(100, [alice.participant_id])], [alice, bob], 10);
-    expect(byName(bill, "tip")).toEqual({ Alice: 10, Bob: 10 });
+  it("their part of the bill's discount is pending with them: assigning them changes nobody else's share", () => {
+    const wine = makeItem(10000, []);
+    const items = [wine, makeItem(30000, [alice.participant_id])];
+    const discount = { discount_amount: 4000 };
+    const bill = sharesOf(items, [alice, bob], 10, discount);
+    // 10.000 + 1.000 of tip - 1.000 of discount
+    expect(bill.unassigned.amount).toBe(10000);
+    expect(byName(bill, "share")).toEqual({ Alice: 30000, Bob: 0 });
+    const later = sharesOf([{ ...wine, assignee_ids: [bob.participant_id] }, items[1]], [alice, bob], 10, discount);
+    expect(byName(later, "share")).toEqual({ Alice: 30000, Bob: 10000 });
   });
 
   it("with no participants, the bill still has its totals", () => {
@@ -338,34 +342,107 @@ describe("calculateShares: unassigned items", () => {
       billDiscount: 0,
       tip: 10,
       total: 110,
-      hasUnassignedItems: true,
+      unassigned: { count: 1, amount: 110 },
     });
   });
 });
 
-describe("calculateShares: what the shares add up to", () => {
-  const everyone = [charlie, alice, bob];
-  const ids = everyone.map((p) => p.participant_id);
-  const someone = [[ids[0]], [ids[1], ids[2]], ids];
-  const tips = Array.from({ length: 101 }, (_, tip) => tip);
+describe("calculateShares: the payer", () => {
+  const all = [alice.participant_id, bob.participant_id, charlie.participant_id];
 
-  it("the bill total, when every item is assigned", () => {
-    for (const tip of tips) {
-      for (let price = 0; price < 60; price++) {
-        const items = someone.map((assignees, i) => makeItem(price * 7 + i, assignees, i + 1));
-        const bill = sharesOf(items, everyone, tip);
-        expect(sum(bill.participants.map((p) => p.share))).toBe(bill.total);
-      }
-    }
+  it("takes what the others' rounding leaves", () => {
+    // 100 / 3: 33 for the others, 34 for the payer
+    const bill = sharesOf([makeItem(100, all)], [alice, bob, charlie], 0, { payer_id: charlie.participant_id });
+    expect(byName(bill, "share")).toEqual({ Alice: 33, Bob: 33, Charlie: 34 });
+    // 200 / 3 = 66,67: 67 for the others
+    const more = sharesOf([makeItem(200, all)], [alice, bob, charlie], 0, { payer_id: charlie.participant_id });
+    expect(byName(more, "share")).toEqual({ Alice: 67, Bob: 67, Charlie: 66 });
   });
 
-  it("the bill total less the price of the unassigned items, when there are any", () => {
-    for (const tip of tips) {
-      for (let price = 0; price < 60; price++) {
-        const items = [...someone, []].map((assignees, i) => makeItem(price * 7 + i, assignees, i + 1));
-        const unassigned = items[3].price * items[3].quantity;
-        const bill = sharesOf(items, everyone, tip);
-        expect(sum(bill.participants.map((p) => p.share))).toBe(bill.total - unassigned);
+  it("with no payer, whoever has the largest share does; by name when tied", () => {
+    const items = [makeItem(100, all), makeItem(1000, [bob.participant_id])];
+    expect(byName(sharesOf(items, [charlie, alice, bob]), "share")).toEqual({ Alice: 33, Bob: 1034, Charlie: 33 });
+    expect(byName(sharesOf([items[0]], [charlie, bob, alice]), "share")).toEqual({ Alice: 34, Bob: 33, Charlie: 33 });
+  });
+
+  it("owes nothing when they had nothing: then it goes to the largest share", () => {
+    const item = makeItem(101, [alice.participant_id, bob.participant_id]);
+    const bill = sharesOf([item], [alice, bob, charlie], 0, { payer_id: charlie.participant_id });
+    expect(byName(bill, "share")).toEqual({ Alice: 50, Bob: 51, Charlie: 0 });
+  });
+
+  it("never goes below zero: what they can't take, the largest share does", () => {
+    // 0,5 each: 1 for three of them is already over the 2
+    const dani = makeParticipant("Dani", "dani-uuid");
+    const bill = sharesOf([makeItem(2, [...all, dani.participant_id])], [alice, bob, charlie, dani], 0, { payer_id: dani.participant_id });
+    expect(byName(bill, "share")).toEqual({ Alice: 0, Bob: 1, Charlie: 1, Dani: 0 });
+  });
+
+  it("the peso they take shows in their tip, or in their discount, never in an item only they had", () => {
+    const own = makeItem(5000, [charlie.participant_id]);
+    const items = [own, makeItem(100, all)];
+    const payer = { payer_id: charlie.participant_id };
+    const charlies = (bill: BillShares) => bill.participants[2];
+    const tipped = charlies(sharesOf(items, [alice, bob, charlie], 10, payer));
+    // 110 / 3 = 36,67: 37 for the others and 5.536 for the payer, who had 5.033,33 and 503,33 of tip
+    expect(tipped).toMatchObject({ share: 5536, subtotal: 5033, tip: 503 });
+    const discounted = charlies(sharesOf(items, [alice, bob, charlie], 0, { ...payer, discount_amount: 1000 }));
+    expect(discounted.items[0].cost).toBe(5000);
+    expect(discounted.share).toBe(discounted.subtotal - discounted.billDiscount);
+    const plain = charlies(sharesOf(items, [alice, bob, charlie], 0, payer));
+    expect(plain.items.map((item) => item.cost)).toEqual([5000, 34]);
+  });
+});
+
+describe("calculateShares: on many bills", () => {
+  /** The same bills on every run. */
+  let seed = 1;
+  function random(n: number): number {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * n);
+  }
+  function discount() {
+    const kind = random(3);
+    return { discount_percentage: kind === 1 ? random(101) : null, discount_amount: kind === 2 ? random(9000) : null };
+  }
+  const names = ["Zoe", "Ana", "Ñandú", "Beto", "Coti", "Maxi"];
+  function randomBill(): BillToSplit {
+    const participants = names.slice(0, random(7)).map((name) => makeParticipant(name, `id-${name}`));
+    const ids = participants.map((p) => p.participant_id);
+    const items = Array.from({ length: random(7) }, () => ({
+      // Often tiny, where a peso weighs most
+      ...makeItem(random(2) ? random(20) : random(30000), ids.filter(() => random(2)), 1 + random(4)),
+      units: Object.fromEntries(ids.filter(() => !random(3)).map((id) => [id, 2 + random(5)])),
+      ...discount(),
+    }));
+    const whole = discount();
+    return {
+      participants,
+      items,
+      tip_percentage: random(3) ? 10 : random(101),
+      ...whole,
+      discount_cap: whole.discount_percentage !== null && random(2) ? random(9000) : null,
+      payer_id: random(2) && ids.length > 0 ? ids[random(ids.length)] : null,
+    };
+  }
+
+  it("the shares and what is pending add up to the total, every line to its share, and nothing is negative", () => {
+    for (let n = 0; n < 20000; n++) {
+      const bill = randomBill();
+      const { participants, items, subtotal, itemDiscounts, billDiscount, tip, total, unassigned } = calculateShares(bill);
+      expect(sum(participants.map((p) => p.share)) + unassigned.amount).toBe(total);
+      expect(subtotal - itemDiscounts - billDiscount + tip).toBe(total);
+      expect(sum(items.map((item) => item.cost))).toBe(subtotal - itemDiscounts);
+      expect(unassigned.amount).toBeGreaterThanOrEqual(0);
+      for (const p of participants) {
+        expect(sum(p.items.map((item) => item.amount))).toBe(p.subtotal);
+        expect(sum(p.items.map((item) => item.discount))).toBe(p.itemDiscounts);
+        expect(p.subtotal - p.itemDiscounts - p.billDiscount + p.tip).toBe(p.share);
+        expect(p.items.every((item) => item.cost === item.amount - item.discount)).toBe(true);
+        expect(Math.min(0, p.share, p.billDiscount, p.tip, ...p.items.flatMap((item) => [item.amount, item.discount, item.cost]))).toBe(0);
+        if (p.items.length === 0) {
+          expect(p).toMatchObject({ share: 0, tip: 0, billDiscount: 0 });
+        }
       }
     }
   });
