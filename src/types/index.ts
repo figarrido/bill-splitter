@@ -19,17 +19,22 @@ export type ItemParticipant = Database["public"]["Tables"]["item_participants"][
 // Application-level types
 // ---------------------------------------------------------------------------
 
+/** How many units of an item each participant had, by id: only of those who had other than one. */
+export type Units = Partial<Record<string, number>>;
+
 /**
- * An item enriched with the list of participant IDs assigned to it.
+ * An item enriched with the list of participant IDs assigned to it, and their units.
  * Used in the bill editor and for summary calculation.
  */
 export type ItemWithAssignees = Item & {
   assignee_ids: string[];
+  /** Missing while the database is behind the app. */
+  units?: Units;
 };
 
 /** What the view link shows of a bill, as the database function `view_bill` returns it. */
 export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
-export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids">;
+export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units">;
 export interface BillView {
   name: string;
   tip_percentage: number;

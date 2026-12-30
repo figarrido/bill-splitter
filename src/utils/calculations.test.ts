@@ -140,6 +140,39 @@ describe("calculateShares: items", () => {
   });
 });
 
+describe("calculateShares: units", () => {
+  const fries = (units: Record<string, number>, price = 9000, quantity = 1) =>
+    ({ ...makeItem(price, [alice.participant_id, bob.participant_id], quantity), units });
+
+  it("splits an item in proportion to units: 2 to 1", () => {
+    const bill = sharesOf([fries({ [alice.participant_id]: 2 })], [alice, bob]);
+    expect(byName(bill, "share")).toEqual({ Alice: 6000, Bob: 3000 });
+  });
+
+  it("splits evenly with no units, or with the same for everyone", () => {
+    expect(byName(sharesOf([fries({})], [alice, bob]), "share")).toEqual({ Alice: 4500, Bob: 4500 });
+    const three = { [alice.participant_id]: 3, [bob.participant_id]: 3 };
+    expect(byName(sharesOf([fries(three)], [alice, bob]), "share")).toEqual({ Alice: 4500, Bob: 4500 });
+  });
+
+  it("splits the whole cost when the units don't add up to the quantity", () => {
+    // 5 × $1.000 between 3 units and 1
+    const bill = sharesOf([fries({ [alice.participant_id]: 3 }, 1000, 5)], [alice, bob]);
+    expect(byName(bill, "share")).toEqual({ Alice: 3750, Bob: 1250 });
+  });
+
+  it("gives what doesn't divide to whoever sorts first", () => {
+    // 100 / 3: Bob's two units are 66,67
+    const bill = sharesOf([fries({ [bob.participant_id]: 2 }, 100)], [alice, bob]);
+    expect(byName(bill, "share")).toEqual({ Alice: 34, Bob: 66 });
+  });
+
+  it("ignores the units of somebody who didn't have it", () => {
+    const item = { ...makeItem(100, [alice.participant_id]), units: { [bob.participant_id]: 4 } };
+    expect(byName(sharesOf([item], [alice, bob]), "share")).toEqual({ Alice: 100, Bob: 0 });
+  });
+});
+
 describe("calculateShares: tip", () => {
   it("distributes tip proportionally: alice:100, bob:200, charlie:50, tip=35", () => {
     const items = [makeItem(100, [alice.participant_id]), makeItem(200, [bob.participant_id]), makeItem(50, [charlie.participant_id])];
