@@ -153,7 +153,7 @@ supabase/schemas/
 3. Reset local DB to verify the migration applies cleanly: `pnpm db:reset`
 4. Regenerate TypeScript types: `pnpm gen-types`
 
-Migration files in `supabase/migrations/` are committed to git and deployed to production via `supabase db push --remote` (CLI v3 targets the local stack unless you pass `--remote`).
+Migration files in `supabase/migrations/` are committed to git. On merge to main, `.github/workflows/deploy-db.yml` applies the new ones to production; nobody pushes them by hand. Vercel deploys the code on the same merge, so for a minute or two either can be ahead; that is accepted for now.
 
 > **Note:** Check that RLS policy changes made it into the generated migration. The old `migra` differ dropped them; pg-delta should include them, but verify before committing.
 
