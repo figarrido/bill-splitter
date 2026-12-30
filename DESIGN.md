@@ -270,6 +270,8 @@ participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
 | Bottom bar, receipt, buttons, dialogs, errors, warnings, loading | no | no |
 
 One drawing per screen, never behind text, never recolored, cropped or redrawn. Mascots are decoration (`alt=""`).
+The app icon is the one place where the wordmark's S appears alone: in ink on `#fea3b3`, as in `src/app/icon.svg`. The
+phone's icon is the same with square corners, because phones round them.
 To review: list the files that import the brand images. Only the home page, the not-found pages and the view link's header may appear.
 
 ## Do's and Don'ts
