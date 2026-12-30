@@ -1,21 +1,21 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { DynaPuff, Nunito } from "next/font/google";
 
 import { getDictionary } from "@/lib/language";
 import { siteMetadata } from "@/lib/linkPreview";
 
+import type { Viewport } from "next";
+
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+// Headings are always 700: that weight alone is 16 KB lighter than the variable font
+const dynaPuff = DynaPuff({ variable: "--font-dynapuff", subsets: ["latin"], weight: "700" });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
 
 export const metadata = siteMetadata;
+
+/** `background` in DESIGN.md: the phone's browser bar is cream like the page. */
+export const viewport: Viewport = { themeColor: "#feeee1" };
 
 export default async function RootLayout({
   children,
@@ -25,12 +25,8 @@ export default async function RootLayout({
   const { lang } = await getDictionary();
 
   return (
-    <html lang={lang}>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html className={`${dynaPuff.variable} ${nunito.variable}`} lang={lang}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
