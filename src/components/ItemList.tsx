@@ -6,16 +6,19 @@ import ItemRow from '@/components/ItemRow';
 import NewItemRow from '@/components/NewItemRow';
 import { type Dictionary } from '@/dictionaries/es';
 import { type BillState, type BillStore } from '@/lib/billStore';
+import { type ItemAmounts } from '@/types/index';
 import { fill } from '@/utils/text';
 
 interface ItemListProps {
   bill: BillState;
+  /** What each item costs, in the same order. */
+  amounts: ItemAmounts[];
   store: BillStore;
   t: Dictionary;
 }
 
 /** The items as the paper has them, one row each, and the row for the next one. */
-export default function ItemList({ bill, store, t }: ItemListProps) {
+export default function ItemList({ bill, amounts, store, t }: ItemListProps) {
   const [openId, setOpenId] = useState<string>();
   const [raised, setRaised] = useState<{ id: string; text: string }>();
 
@@ -33,9 +36,10 @@ export default function ItemList({ bill, store, t }: ItemListProps) {
         <span aria-hidden className="w-11 text-center">{t.items.quantity}</span>
       </div>
       <ul className="mt-2">
-        {bill.items.map((item) => (
+        {bill.items.map((item, i) => (
           <ItemRow
             key={item.item_id}
+            discount={amounts[i].discount}
             errors={bill.errors}
             item={item}
             open={openId === item.item_id}

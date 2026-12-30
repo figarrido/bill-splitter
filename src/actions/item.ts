@@ -3,7 +3,7 @@
 import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
 
-import type { ActionResult, Item } from '@/types/index';
+import type { ActionResult, Discount, Item } from '@/types/index';
 
 /**
  * Fetches all items for a bill, ordered by creation time (oldest first).
@@ -62,12 +62,13 @@ export async function addItem(
  * name, if provided, is trimmed and must not be empty.
  * price, if provided, must be a non-negative integer.
  * quantity, if provided, must be a positive integer (>= 1).
+ * discount_percentage (0 to 100) and discount_amount (0 or more) are integers, or null for none; only one may have a value.
  */
 export async function updateItem(
   itemId: string,
-  patch: { name?: string; price?: number; quantity?: number },
+  patch: { name?: string; price?: number; quantity?: number } & Discount,
 ): Promise<ActionResult<Item>> {
-  const sanitized: { name?: string; price?: number; quantity?: number } = {};
+  const sanitized: typeof patch = {};
   if (patch.name !== undefined) {
     const trimmed = patch.name.trim();
     if (!trimmed) {return { ok: false, error: 'emptyItemName' };}
@@ -84,6 +85,15 @@ export async function updateItem(
       return { ok: false, error: 'invalidQuantity' };
     }
     sanitized.quantity = patch.quantity;
+  }
+  for (const [field, max] of [['discount_percentage', 100], ['discount_amount', Infinity]] as const) {
+    const value = patch[field];
+    if (value !== undefined) {
+      if (value !== null && (!Number.isInteger(value) || value < 0 || value > max)) {
+        return { ok: false, error: 'invalidDiscount' };
+      }
+      sanitized[field] = value;
+    }
   }
   try {
     const supabase = await sessionClient();

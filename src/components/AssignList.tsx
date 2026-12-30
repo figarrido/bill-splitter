@@ -4,9 +4,12 @@ import ItemPicker from '@/components/ItemPicker';
 import Button from '@/components/ui/button';
 import { type Dictionary } from '@/dictionaries/es';
 import { type BillState, type BillStore } from '@/lib/billStore';
+import { type ItemAmounts } from '@/types/index';
 
 interface AssignListProps {
   bill: BillState;
+  /** What each item costs, in the same order. */
+  amounts: ItemAmounts[];
   store: BillStore;
   t: Dictionary;
   /** Goes to write down what is missing: the participants or the items. */
@@ -14,7 +17,7 @@ interface AssignListProps {
 }
 
 /** Who had each item. */
-export default function AssignList({ bill, store, t, onWrite }: AssignListProps) {
+export default function AssignList({ bill, amounts, store, t, onWrite }: AssignListProps) {
   const missing = bill.participants.length === 0 ? 'participants' : bill.items.length === 0 ? 'items' : undefined;
 
   if (missing) {
@@ -32,9 +35,10 @@ export default function AssignList({ bill, store, t, onWrite }: AssignListProps)
     <section>
       <h2 className="sr-only">{t.editor.assign}</h2>
       <ul>
-        {bill.items.map((item) => (
+        {bill.items.map((item, i) => (
           <ItemPicker
             key={item.item_id}
+            cost={amounts[i].cost}
             error={bill.errors[`${item.item_id}.assignee_ids`] ?? bill.errors[`${item.item_id}.name`]}
             item={item}
             participants={bill.participants}

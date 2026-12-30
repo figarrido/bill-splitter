@@ -43,7 +43,7 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
   const bill = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [assigning, setAssigning] = useState(false);
   const assignRef = useRef<HTMLButtonElement>(null);
-  const { subtotal, tip, total } = calculateShares(bill);
+  const amounts = calculateShares(bill);
   const unassigned = bill.items.filter((item) => item.assignee_ids.length === 0).length;
 
   useEffect(() => {
@@ -104,13 +104,13 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
       <div className="mt-6" hidden={assigning}>
         <ParticipantsSection bill={bill} store={store} t={t} />
         <div className="mt-8" id="items">
-          <ItemList bill={bill} store={store} t={t} />
+          <ItemList amounts={amounts.items} bill={bill} store={store} t={t} />
         </div>
-        <BillTotals bill={bill} store={store} subtotal={subtotal} t={t} tip={tip} />
+        <BillTotals amounts={amounts} bill={bill} store={store} t={t} />
       </div>
       {assigning ? (
         <div className="mt-6">
-          <AssignList bill={bill} store={store} t={t} onWrite={goWrite} />
+          <AssignList amounts={amounts.items} bill={bill} store={store} t={t} onWrite={goWrite} />
         </div>
       ) : null}
 
@@ -120,7 +120,7 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
 
       <FieldBar t={t.editor}>
         {bill.items.length > 0 && !(assigning && bill.participants.length === 0) ? (
-          <TotalBar t={t} total={total}>
+          <TotalBar t={t} total={amounts.total}>
             {assigning ? <CopyButton code={code} t={t.copyLink} variant="primary" /> : <Button onClick={goAssign}>{t.editor.goAssign}</Button>}
           </TotalBar>
         ) : null}

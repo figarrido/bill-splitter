@@ -13,9 +13,9 @@ export interface BillState extends BillToSplit {
 }
 
 type BillFields = Pick<BillState, 'name' | 'tip_percentage'>;
-type ItemFields = Pick<ViewItem, 'name' | 'price' | 'quantity'>;
+type ItemFields = Pick<ViewItem, (typeof ITEM_FIELDS)[number]>;
 
-const ITEM_FIELDS = ['name', 'price', 'quantity'] as const;
+const ITEM_FIELDS = ['name', 'price', 'quantity', 'discount_percentage', 'discount_amount'] as const;
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Whether the same people had both, with the same units. */
 const sameAssignees = (a: Partial<ViewItem>, b: ViewItem) =>

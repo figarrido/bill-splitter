@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 
+import DiscountField from '@/components/DiscountField';
 import FieldError from '@/components/FieldError';
 import PriceInput from '@/components/PriceInput';
 import Stepper from '@/components/Stepper';
@@ -13,10 +14,13 @@ import { moveOnEnter } from '@/lib/fields';
 import { useField } from '@/lib/useField';
 import { cn } from '@/lib/utils';
 import { type ViewItem } from '@/types/index';
+import { formatCurrency } from '@/utils/calculations';
 import { fill } from '@/utils/text';
 
 interface ItemRowProps {
   item: ViewItem;
+  /** What its discount takes off, in pesos. */
+  discount: number;
   errors: BillState['errors'];
   /** Whether its quantity and what else can be done with it show under it. */
   open: boolean;
@@ -27,7 +31,7 @@ interface ItemRowProps {
   onToggle: () => void;
 }
 
-export default function ItemRow({ item, errors, open, raised, store, t, onToggle }: ItemRowProps) {
+export default function ItemRow({ item, discount, errors, open, raised, store, t, onToggle }: ItemRowProps) {
   const { item_id: id, quantity } = item;
   const name = useField({
     value: item.name,
@@ -42,7 +46,8 @@ export default function ItemRow({ item, errors, open, raised, store, t, onToggle
     save: (text) => { store.editItem(id, { price: Number(text) }); },
   });
   const quantityError = errors[`${id}.quantity`];
-  const showsOptions = open || quantityError !== undefined;
+  const discountError = errors[`${id}.discount_percentage`] ?? errors[`${id}.discount_amount`];
+  const showsOptions = open || quantityError !== undefined || discountError !== undefined;
 
   return (
     <li className={cn('-mx-2 rounded-sm px-2 py-1 transition-colors duration-150 ease-out', raised && 'bg-accent')}>
@@ -86,23 +91,39 @@ export default function ItemRow({ item, errors, open, raised, store, t, onToggle
       <FieldError error={name.error} id={`${id}-name-error`} t={t} onRetry={store.retry} />
       <FieldError error={price.error} id={`${id}-price-error`} t={t} onRetry={store.retry} />
 
+      {discount > 0 ? (
+        <p className="type-small px-3 pt-1 text-muted-foreground">
+          {t.discount.label}{item.discount_percentage ? ` ${item.discount_percentage}%` : ''}: −{formatCurrency(discount, t.locale)}
+        </p>
+      ) : null}
+
       {showsOptions ? (
-        <div className="flex items-start justify-between gap-2 pt-2 pb-3">
-          <Stepper
-            error={quantityError}
-            errorId={`${id}-quantity-error`}
-            quantity={quantity}
+        <div className="space-y-2 pt-2 pb-3">
+          <div className="flex items-start justify-between gap-2">
+            <Stepper
+              error={quantityError}
+              errorId={`${id}-quantity-error`}
+              quantity={quantity}
+              t={t}
+              onChange={(next) => { store.editItem(id, { quantity: next }); }}
+              onDelete={() => { store.deleteItem(id); }}
+              onRetry={store.retry}
+            />
+            {/* At one, the minus is what deletes it */}
+            {quantity > 1 ? (
+              <Button aria-label={t.items.delete} className="size-12" variant="icon" onClick={() => { store.deleteItem(id); }}>
+                <Trash2 aria-hidden size={20} />
+              </Button>
+            ) : null}
+          </div>
+          <DiscountField
+            discount={item}
+            error={discountError}
+            id={`${id}-discount`}
             t={t}
-            onChange={(next) => { store.editItem(id, { quantity: next }); }}
-            onDelete={() => { store.deleteItem(id); }}
             onRetry={store.retry}
+            onSave={(change) => { store.editItem(id, change); }}
           />
-          {/* At one, the minus is what deletes it */}
-          {quantity > 1 ? (
-            <Button aria-label={t.items.delete} className="size-12" variant="icon" onClick={() => { store.deleteItem(id); }}>
-              <Trash2 aria-hidden size={20} />
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </li>
