@@ -24,7 +24,9 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
 - **Proportional tip** — percentage-based (default 10%), on the subtotal before
   discounts, distributed by each participant's subtotal so heavier orders carry more of the tip.
 - **Unassigned-item guard** — items with no one assigned are flagged with a
-  warning so nothing falls through the cracks.
+  warning that says how much is still to split, so nothing falls through the cracks.
+- **Who paid** — mark the participant who paid the venue; everyone else's share is
+  rounded to the nearest peso and the payer takes the difference.
 - **Your bills** — the home page lists the bills created in this browser; an
   anonymous session, with no account, remembers them.
 - **Shareable summary** — read-only per-participant breakdown at a short
