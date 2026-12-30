@@ -4,9 +4,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import es from '@/dictionaries/es';
 
 import CreateBillForm from './CreateBillForm';
+import Loading from './Loading';
 
 const { createBill, push, signIn } = vi.hoisted(() => ({ createBill: vi.fn(), push: vi.fn(), signIn: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push }) }));
 vi.mock('@/actions/bill', () => ({ createBill }));
 vi.mock('@/lib/signIn', () => ({ signIn }));
 
@@ -69,4 +70,35 @@ it('points to the field when it has no name, and lets it be fixed', () => {
   expect(field).toBeInvalid();
   expect(field).toHaveAccessibleDescription(es.errors.emptyBillName);
   expect(createBill).not.toHaveBeenCalled();
+});
+
+it('covers a wait of over a second with the glass, but never the check a person has to answer', async () => {
+  vi.useFakeTimers();
+  let finish = (_: unknown) => { /* set below */ };
+  signIn.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  render(<Loading t={es.loading}><CreateBillForm errors={es.errors} signedIn={false} t={es.createBill} /></Loading>);
+  const foam = () => document.querySelector('[data-foam]');
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  submit();
+  await pass(900);
+  expect(foam()).toBeNull();
+  await pass(100);
+  expect(foam()).toHaveAttribute('data-foam', 'glass');
+
+  const [, onWaiting] = signIn.mock.lastCall as [HTMLElement, (waiting: boolean) => void];
+  act(() => { onWaiting(true); });
+  await pass(600);
+  await pass(5000);
+  expect(foam()).toBeNull();
+
+  finish({ ok: true, data: null });
+  await pass(0);
+  expect(push).toHaveBeenCalledWith('/b/c1/edit');
+  // Until the edit page is there
+  await pass(1000);
+  expect(foam()).toHaveAttribute('data-foam', 'glass');
+  await pass(5000);
+  expect(foam()).not.toHaveClass('foam-leaving');
+  vi.useRealTimers();
 });

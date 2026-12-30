@@ -11,11 +11,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         /** One per screen, for the next thing to do. */
-        primary: `${solid} border-foreground bg-primary text-primary-foreground hover:bg-pink-soft active:bg-pink-soft`,
+        primary: `${solid} border-foreground bg-primary text-primary-foreground hover:bg-pink-soft active:bg-pink-soft has-data-pending:bg-pink-soft`,
         secondary: `${solid} border-foreground bg-secondary text-secondary-foreground hover:bg-accent active:bg-accent`,
         destructive: `${solid} border-destructive bg-card text-destructive hover:bg-destructive hover:text-destructive-foreground active:bg-destructive active:text-destructive-foreground`,
         /** A quiet action, or a link outside a sentence. */
-        link: 'type-body -mx-1 min-h-11 min-w-11 px-1 underline decoration-pink-line decoration-2 underline-offset-4 hover:decoration-foreground active:decoration-foreground',
+        link: 'type-body -mx-1 min-h-11 min-w-11 px-1 underline decoration-pink-line decoration-2 underline-offset-4 hover:decoration-foreground active:decoration-foreground has-data-pending:decoration-foreground',
         /** Only an icon: give it an `aria-label`. */
         icon: 'size-11 shrink-0 justify-center hover:bg-accent active:bg-accent',
       },

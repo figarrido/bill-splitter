@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { deleteBill } from '@/actions/bill';
+import { useWait } from '@/components/Loading';
 import Button from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/message';
 import { type Dictionary } from '@/dictionaries/es';
@@ -21,6 +22,8 @@ export default function BillMenu({ billId, t }: BillMenuProps) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<ErrorCode>();
   const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  useWait(deleted ? 'home' : undefined);
 
   function toggle(next: boolean) {
     setOpen(next);
@@ -32,6 +35,7 @@ export default function BillMenu({ billId, t }: BillMenuProps) {
     setDeleting(true);
     const result = await deleteBill(billId);
     if (result.ok) {
+      setDeleted(true);
       router.push('/');
     } else {
       setError(result.error);

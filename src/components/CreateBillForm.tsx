@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
 import { createBill } from '@/actions/bill';
+import { useWait } from '@/components/Loading';
 import Button from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { ErrorMessage } from '@/components/ui/message';
@@ -23,6 +24,8 @@ export default function CreateBillForm({ signedIn, t, errors }: CreateBillFormPr
   const [error, setError] = useState<ErrorCode>();
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  // Never over the check, which may ask the person to answer it
+  useWait(loading && !waiting ? 'glass' : undefined);
   const checkRef = useRef<HTMLDivElement>(null);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {

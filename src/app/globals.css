@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./foam.css";
 
 /* Light only. The line stays so that `dark:` in shadcn components doesn't follow the phone's dark mode. */
 @custom-variant dark (&:is(.dark *));

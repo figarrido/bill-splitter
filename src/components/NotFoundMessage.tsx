@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from 'next/image';
-import Link from 'next/link';
 
+import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -12,9 +12,9 @@ export default function NotFoundMessage({ title, hint, home }: { title: string; 
       <Image alt="" className="h-50 w-auto" height={200} loading="eager" src={mug as StaticImageData} width={177} />
       <h1 className="type-title mt-6 text-balance">{title}</h1>
       <p className="mt-2 text-balance">{hint}</p>
-      <Link className={buttonVariants({ className: 'mt-6' })} href="/">
+      <PageLink className={buttonVariants({ className: 'mt-6' })} href="/">
         {home}
-      </Link>
+      </PageLink>
     </PageShell>
   );
 }
