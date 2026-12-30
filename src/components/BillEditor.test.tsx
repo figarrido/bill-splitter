@@ -175,7 +175,7 @@ it('keeps a wrong text in its field and saves nothing', () => {
 
 it('changes the quantity and deletes from under the item, and says when a repeated item was counted', () => {
   edit([schop]);
-  fireEvent.click(screen.getByRole('button', { name: 'Cantidad: 1. Cambiar o borrar Schop' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cantidad: 1. Cambiar, poner descuento o borrar Schop' }));
   fireEvent.click(screen.getByRole('button', { name: 'Aumentar la cantidad' }));
   expect(screen.getByLabelText('Cant.')).toHaveValue('2');
   last('Ítem').focus();
@@ -186,6 +186,49 @@ it('changes the quantity and deletes from under the item, and says when a repeat
   expect(screen.getByRole('status')).toHaveTextContent('Schop ya estaba: ahora son 3.');
   fireEvent.click(screen.getByRole('button', { name: 'Borrar ítem' }));
   expect(screen.queryByDisplayValue('Schop')).not.toBeInTheDocument();
+});
+
+it('takes a discount in % or in pesos under the item, and shows it once the item is closed', async () => {
+  edit([{ ...schop, quantity: 2 }]);
+  const options = screen.getByRole('button', { name: 'Cantidad: 2. Cambiar, poner descuento o borrar Schop' });
+  expect(screen.queryByLabelText('Descuento')).not.toBeInTheDocument();
+  fireEvent.click(options);
+  // After the price comes the quantity, then the discount, then the next item
+  screen.getByLabelText('Cant.').focus();
+  enter();
+  const field = screen.getByLabelText('Descuento');
+  expect(field).toHaveFocus();
+  expect(field).toHaveAttribute('inputmode', 'numeric');
+  type('20');
+  enter();
+  expect(focused()).toBe(last('Ítem'));
+  expect(screen.getByText('Descuento 20%: −$1.400')).toBeInTheDocument();
+  await waitFor(() => { expect(actions.updateItem).toHaveBeenLastCalledWith('schop', { discount_percentage: 20, discount_amount: null }); });
+
+  // An amount typed as a percentage stays when it turns into pesos
+  field.focus();
+  type('1000');
+  enter();
+  expect(field).toHaveAccessibleDescription(es.errors.invalidDiscount);
+  const pesos = screen.getByRole('button', { name: 'Descuento en pesos' });
+  expect(fireEvent.mouseDown(pesos)).toBe(false);
+  fireEvent.click(pesos);
+  expect(screen.getByLabelText('Descuento')).toBe(field);
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue('1000');
+  expect(field).toBeValid();
+  enter();
+  await waitFor(() => { expect(actions.updateItem).toHaveBeenLastCalledWith('schop', { discount_percentage: null, discount_amount: 1000 }); });
+  fireEvent.click(options);
+  expect(screen.getByText('Descuento: −$1.000')).toBeInTheDocument();
+  // 7.000 + 700 of tip - 1.000
+  expect(screen.getByText('$6.700')).toBeInTheDocument();
+
+  fireEvent.click(options);
+  screen.getByLabelText('Descuento').focus();
+  type('');
+  enter();
+  expect(screen.queryByText(/−\$/)).not.toBeInTheDocument();
 });
 
 it('assigns with one tap per participant, and warns until every item has somebody', async () => {

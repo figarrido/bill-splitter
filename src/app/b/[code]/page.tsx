@@ -64,7 +64,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
         {participants.length === 0 ? (
           <p className="bg-card p-4 text-muted-foreground">{t.view.noParticipants}</p>
         ) : (
-          participants.map(({ participant, subtotal, tip, share }) => (
+          participants.map(({ participant, subtotal, itemDiscounts, tip, share }) => (
             <div key={participant.participant_id} className="bg-card p-4">
               <p className="type-label wrap-anywhere">{participant.name}</p>
               <div className="type-receipt mt-2 space-y-1">
@@ -72,6 +72,12 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
                   <span>{t.view.subtotal}</span>
                   <span>{formatCurrency(subtotal, t.locale)}</span>
                 </div>
+                {itemDiscounts > 0 ? (
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t.view.itemDiscounts}</span>
+                    <span>−{formatCurrency(itemDiscounts, t.locale)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between text-muted-foreground">
                   <span>{t.view.tipShare}</span>
                   <span>{formatCurrency(tip, t.locale)}</span>

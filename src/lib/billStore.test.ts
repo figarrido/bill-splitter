@@ -228,3 +228,17 @@ it('brings back units with a participant that could not be removed, and saves th
   await bill.settled();
   expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], units: { ana: 2 } });
 });
+
+it('saves both kinds of an item discount together, and clears it', async () => {
+  const bill = store();
+  bill.editItem('schop', { discount_percentage: 20, discount_amount: null });
+  await bill.settled();
+  bill.editItem('schop', { discount_percentage: null, discount_amount: 500 });
+  await bill.settled();
+  bill.editItem('schop', { discount_percentage: null, discount_amount: null });
+  await bill.settled();
+  expect(actions.updateItem.mock.calls.slice(1)).toEqual([
+    ['schop', { discount_percentage: null, discount_amount: 500 }],
+    ['schop', { discount_amount: null }],
+  ]);
+});

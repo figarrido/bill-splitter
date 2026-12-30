@@ -6,18 +6,18 @@ import { type Dictionary } from '@/dictionaries/es';
 import { type BillState, type BillStore } from '@/lib/billStore';
 import { moveOnEnter } from '@/lib/fields';
 import { useField } from '@/lib/useField';
+import { type BillShares } from '@/types/index';
 import { formatCurrency } from '@/utils/calculations';
 
 interface BillTotalsProps {
   bill: BillState;
-  subtotal: number;
-  tip: number;
+  amounts: BillShares;
   store: BillStore;
   t: Dictionary;
 }
 
 /** What the items add up to, and what goes on top. The total itself is in the bar. */
-export default function BillTotals({ bill, subtotal, tip, store, t }: BillTotalsProps) {
+export default function BillTotals({ bill, amounts: { subtotal, itemDiscounts, tip }, store, t }: BillTotalsProps) {
   const field = useField({
     value: String(bill.tip_percentage),
     error: bill.errors['bill.tip_percentage'],
@@ -31,6 +31,12 @@ export default function BillTotals({ bill, subtotal, tip, store, t }: BillTotals
         <span>{t.items.subtotal}</span>
         <span className="type-receipt">{formatCurrency(subtotal, t.locale)}</span>
       </p>
+      {itemDiscounts > 0 ? (
+        <p className="mt-2 flex justify-between gap-4">
+          <span>{t.items.itemDiscounts}</span>
+          <span className="type-receipt">−{formatCurrency(itemDiscounts, t.locale)}</span>
+        </p>
+      ) : null}
       <div className="mt-2 flex items-center gap-2">
         <label htmlFor="tip">{t.items.tip}</label>
         <NumberInput
