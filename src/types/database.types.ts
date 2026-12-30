@@ -37,42 +37,42 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"item_people": {
+                },"item_participants": {
                   Row: {
-                    "item_id": string,"person_id": string
+                    "item_id": string,"participant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "item_id": string,"person_id": string
+                    "item_id": string,"participant_id": string
                   }
                   Update: {
-                    "item_id"?: string,"person_id"?: string
+                    "item_id"?: string,"participant_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "item_people_item_id_fkey"
+      foreignKeyName: "item_participants_item_id_fkey"
       columns: ["item_id"]
 isOneToOne: false
       referencedRelation: "items"
       referencedColumns: ["item_id"]
     },{
-      foreignKeyName: "item_people_person_id_fkey"
-      columns: ["person_id"]
+      foreignKeyName: "item_participants_participant_id_fkey"
+      columns: ["participant_id"]
 isOneToOne: false
-      referencedRelation: "people"
-      referencedColumns: ["person_id"]
+      referencedRelation: "participants"
+      referencedColumns: ["participant_id"]
     }
                   ]
                 },"items": {
                   Row: {
-                    "bill_id": string,"created_at": string,"item_id": string,"name": string,"price_cents": number,"quantity": number
+                    "bill_id": string,"created_at": string,"item_id": string,"name": string,"price": number,"quantity": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id": string,"created_at"?: string,"item_id"?: string,"name": string,"price_cents"?: number,"quantity"?: number
+                    "bill_id": string,"created_at"?: string,"item_id"?: string,"name": string,"price"?: number,"quantity"?: number
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"item_id"?: string,"name"?: string,"price_cents"?: number,"quantity"?: number
+                    "bill_id"?: string,"created_at"?: string,"item_id"?: string,"name"?: string,"price"?: number,"quantity"?: number
                   }
                   Relationships: [
                     {
@@ -83,20 +83,20 @@ isOneToOne: false
       referencedColumns: ["bill_id"]
     }
                   ]
-                },"people": {
+                },"participants": {
                   Row: {
-                    "bill_id": string,"created_at": string,"name": string,"person_id": string
+                    "bill_id": string,"created_at": string,"name": string,"participant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id": string,"created_at"?: string,"name": string,"person_id"?: string
+                    "bill_id": string,"created_at"?: string,"name": string,"participant_id"?: string
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"name"?: string,"person_id"?: string
+                    "bill_id"?: string,"created_at"?: string,"name"?: string,"participant_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "people_bill_id_fkey"
+      foreignKeyName: "participants_bill_id_fkey"
       columns: ["bill_id"]
 isOneToOne: false
       referencedRelation: "bills"
