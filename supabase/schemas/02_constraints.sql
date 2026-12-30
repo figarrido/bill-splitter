@@ -11,6 +11,10 @@ create unique index if not exists participants_bill_id_name_key on public.partic
 alter table public.items
   add constraint items_price_nonneg check (price >= 0);
 
+-- Constraint: whoever had an item had at least one unit
+alter table public.item_participants
+  add constraint item_participants_units_positive check (units >= 1);
+
 -- Indexes for common query patterns
 create index if not exists bills_organizer_id_idx on public.bills(organizer_id);
 create index if not exists items_bill_id_idx on public.items(bill_id);
