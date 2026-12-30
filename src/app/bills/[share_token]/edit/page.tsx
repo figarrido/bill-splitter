@@ -3,6 +3,9 @@ import { redirect } from 'next/navigation';
 import { getBillByShareToken } from '@/actions/bill';
 import { getParticipantsByBillId } from '@/actions/participant';
 import BillEditor from '@/components/BillEditor';
+import { noIndex } from '@/lib/linkPreview';
+
+export const metadata = noIndex;
 
 interface EditBillPageProps {
   params: Promise<{ share_token: string }>;

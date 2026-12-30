@@ -1,5 +1,6 @@
-import { type Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+
+import { siteMetadata } from "@/lib/linkPreview";
 
 import "./globals.css";
 
@@ -13,10 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Splitner",
-  description: "Divide la cuenta entre todos y comparte cuánto le toca a cada persona.",
-};
+export const metadata = siteMetadata;
 
 export default function RootLayout({
   children,
