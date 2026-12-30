@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import CreateBillForm from './CreateBillForm';
@@ -39,4 +39,21 @@ it('creates nothing when the session could not start, says why, and can be tried
   expect(await screen.findByText('No session')).toBeInTheDocument();
   expect(createBill).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Create Bill' })).toBeEnabled();
+});
+
+it('asks the person to answer the check only while it waits for them', async () => {
+  let finish = (_: unknown) => { /* set below */ };
+  signIn.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  render(<CreateBillForm signedIn={false} />);
+  submit();
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+  const [box, onWaiting] = signIn.mock.lastCall as [HTMLElement, (waiting: boolean) => void];
+  expect(box).toBeInTheDocument();
+  act(() => { onWaiting(true); });
+  expect(screen.getByRole('status')).toHaveTextContent('security check');
+
+  finish({ ok: false, error: 'Check failed' });
+  expect(await screen.findByText('Check failed')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
