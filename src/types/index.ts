@@ -11,15 +11,15 @@ import type { Database } from "./database.types";
 
 export type Bill = Database["public"]["Tables"]["bills"]["Row"];
 export type Item = Database["public"]["Tables"]["items"]["Row"];
-export type Person = Database["public"]["Tables"]["people"]["Row"];
-export type ItemPerson = Database["public"]["Tables"]["item_people"]["Row"];
+export type Participant = Database["public"]["Tables"]["participants"]["Row"];
+export type ItemParticipant = Database["public"]["Tables"]["item_participants"]["Row"];
 
 // ---------------------------------------------------------------------------
 // Application-level types
 // ---------------------------------------------------------------------------
 
 /**
- * An item enriched with the list of person IDs assigned to it.
+ * An item enriched with the list of participant IDs assigned to it.
  * Used in the bill editor and for summary calculation.
  */
 export type ItemWithAssignees = Item & {
@@ -27,12 +27,12 @@ export type ItemWithAssignees = Item & {
 };
 
 /**
- * Per-person total computed by the calculation layer.
- * `total_cents` is the sum of that person's share of each assigned item.
+ * Per-participant total computed by the calculation layer.
+ * `total` is the sum of that participant's share of each assigned item.
  */
-export interface PersonTotal {
-  person: Person;
-  total_cents: number;
+export interface ParticipantTotal {
+  participant: Participant;
+  total: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -46,17 +46,17 @@ export interface CreateBillInput {
 export interface AddItemInput {
   bill_id: string;
   name: string;
-  price_cents: number;
+  price: number;
 }
 
 export interface UpdateItemInput {
   item_id: string;
   name?: string;
-  price_cents?: number;
+  price?: number;
   quantity?: number;
 }
 
-export interface AddPersonInput {
+export interface AddParticipantInput {
   bill_id: string;
   name: string;
 }
@@ -64,7 +64,7 @@ export interface AddPersonInput {
 /** Replace the full set of assignees for a single item. */
 export interface SetAssigneesInput {
   item_id: string;
-  person_ids: string[];
+  participant_ids: string[];
 }
 
 // ---------------------------------------------------------------------------
