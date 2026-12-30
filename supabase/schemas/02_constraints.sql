@@ -1,6 +1,9 @@
 -- Unique: share_token must be globally unique
 create unique index if not exists bills_share_token_key on public.bills(share_token);
 
+-- Unique: no two bills share an address
+create unique index if not exists bills_code_key on public.bills(code);
+
 -- Unique: participant names must be unique within a bill
 create unique index if not exists participants_bill_id_name_key on public.participants(bill_id, name);
 

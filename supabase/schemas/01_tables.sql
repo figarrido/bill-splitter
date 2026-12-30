@@ -1,4 +1,30 @@
--- Bills: top-level bill entity, accessed via share_token
+-- The code in a bill's address: 12 letters and digits, without the look-alikes 0, O, 1, l and I.
+-- Whoever has it sees the bill, so its bytes come from gen_random_uuid(): core Postgres, cryptographically secure.
+create or replace function public.new_bill_code() returns text
+language plpgsql volatile set search_path = ''
+as $$
+declare
+  alphabet constant text := '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  code text := '';
+  byte integer;
+begin
+  while length(code) < 12 loop
+    byte := get_byte(uuid_send(gen_random_uuid()), 0);
+    -- 228 is 4 x 57 characters: a higher byte would make the first ones likelier
+    if byte < 228 then
+      code := code || substr(alphabet, byte % 57 + 1, 1);
+    end if;
+  end loop;
+  return code;
+end
+$$;
+
+revoke execute on function public.new_bill_code() from public;
+grant execute on function public.new_bill_code() to authenticated, service_role;
+
+-- Bills: top-level bill entity
+-- code: its address, /b/<code>
+-- share_token: its address before the code, /bills/<share_token>; links already sent still use it
 -- organizer_id: the signed-in user who created it; null for bills from before sign-in, or once that user is deleted
 create table if not exists public.bills (
   bill_id        uuid primary key default gen_random_uuid(),
@@ -6,7 +32,8 @@ create table if not exists public.bills (
   share_token    uuid not null default gen_random_uuid(),
   tip_percentage integer not null default 10,
   organizer_id   uuid default auth.uid() references auth.users(id) on delete set null,
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  code           text not null default public.new_bill_code()
 );
 
 -- Items: line items belonging to a bill, price in the smallest unit of the currency (for CLP, the peso)
