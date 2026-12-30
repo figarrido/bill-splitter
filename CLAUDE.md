@@ -92,7 +92,7 @@ Keep them fast; the whole suite should stay under a minute:
 - **Actions**: Server actions in `src/actions/` (data-access functions using Supabase)
 - **Utils**: Pure utility functions in `src/utils/` (calculations, formatting — no side effects)
 - **Lib**: External service clients in `src/lib/` (Supabase client `supabase.ts`, shadcn `utils.ts`)
-- **Session**: opening the home page signs the visitor in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in.
+- **Session**: opening the home page signs the visitor in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill`, which returns what a participant may see. A new column shows there only if you add it.
 - **Types**: Shared TypeScript types in `src/types/`
 - **Tests**: Co-located with source using `*.test.ts(x)` naming, setup in `src/test/`
 
@@ -143,7 +143,8 @@ Schema is managed declaratively via SQL files in `supabase/schemas/`, numbered f
 supabase/schemas/
   01_tables.sql       — table definitions
   02_constraints.sql  — unique indexes, check constraints, FK indexes
-  03_rls.sql          — Row-Level Security policies
+  03_rls.sql          — Row-Level Security policies: only a bill's organizer reads or changes it and what is under it
+  04_functions.sql    — functions; `view_bill` is what the view link reads, with no session
 ```
 
 `supabase/schemas/` is the default declarative schema directory for the CLI v3 pg-delta engine, so `supabase db schema declarative sync` treats these files as the source of truth.
