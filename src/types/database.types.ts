@@ -109,7 +109,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "view_bill":
+{ Args: { "token": string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never
