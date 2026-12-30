@@ -189,14 +189,14 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
               </Link>
               <Link
                 className="text-sm text-zinc-500 hover:text-zinc-700"
-                href={`/bills/${bill.share_token}`}
+                href={`/b/${bill.code}`}
               >
                 View Summary
               </Link>
               {hasUnassignedItems ? (
                 <span className="text-xs text-orange-600">Some items unassigned</span>
               ) : null}
-              <CopyButton shareToken={bill.share_token} />
+              <CopyButton code={bill.code} />
             </div>
 
             {/* Tip field */}

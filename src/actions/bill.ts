@@ -7,7 +7,7 @@ import type { ActionResult, Bill, BillView } from '@/types/index';
 
 /**
  * Creates a new bill with the given name, organized by the signed-in user.
- * organizer_id, share_token and tip_percentage use DB defaults.
+ * organizer_id, code, share_token and tip_percentage use DB defaults.
  */
 export async function createBill(name: string): Promise<ActionResult<Bill>> {
   try {
@@ -57,13 +57,13 @@ export async function getMyBills(): Promise<ActionResult<Bill[]>> {
 }
 
 /**
- * Reads a bill for its view link: anyone with the token, with no session.
- * Returns an error if no bill matches the token.
+ * Reads a bill for its view link: anyone with the code, with no session.
+ * Returns an error if no bill matches the code.
  */
-export async function viewBill(shareToken: string): Promise<ActionResult<BillView>> {
+export async function viewBill(code: string): Promise<ActionResult<BillView>> {
   try {
     const supabase = await sessionClient();
-    const { data, error } = await supabase.rpc('view_bill', { token: shareToken });
+    const { data, error } = await supabase.rpc('view_bill_by_code', { bill_code: code });
     if (error) {
       return { ok: false, error: error.message };
     }
@@ -78,15 +78,33 @@ export async function viewBill(shareToken: string): Promise<ActionResult<BillVie
 }
 
 /**
- * Fetches a bill by its share token, for its organizer: to anyone else it doesn't exist.
+ * The code of the bill an address sent before the short ones leads to, for anyone who has it.
  */
-export async function getBillByShareToken(shareToken: string): Promise<ActionResult<Bill>> {
+export async function getBillCode(shareToken: string): Promise<ActionResult<string>> {
+  try {
+    const supabase = await sessionClient();
+    const { data, error } = await supabase.rpc('view_bill', { token: shareToken });
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    // Also when the database is still behind the app: browsers keep a permanent redirect, so never a wrong one
+    const code = (data as { code?: string } | null)?.code;
+    return code ? { ok: true, data: code } : { ok: false, error: 'Bill not found' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
+ * Fetches a bill by its code, for its organizer: to anyone else it doesn't exist.
+ */
+export async function getBillByCode(code: string): Promise<ActionResult<Bill>> {
   try {
     const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('bills')
       .select()
-      .eq('share_token', shareToken)
+      .eq('code', code)
       .single();
 
     if (error) {

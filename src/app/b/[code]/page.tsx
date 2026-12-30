@@ -8,17 +8,17 @@ import { calculateParticipantSubtotals, calculateTipShares, formatCurrency } fro
 import type { Metadata } from 'next';
 
 interface SummaryPageProps {
-  params: Promise<{ share_token: string }>;
+  params: Promise<{ code: string }>;
 }
 
 export async function generateMetadata({ params }: SummaryPageProps): Promise<Metadata> {
-  return billMetadata((await params).share_token);
+  return billMetadata((await params).code);
 }
 
 export default async function SummaryPage({ params }: SummaryPageProps) {
-  const { share_token } = await params;
+  const { code } = await params;
 
-  const billResult = await readBill(share_token);
+  const billResult = await readBill(code);
   if (!billResult.ok) {
     notFound();
   }
@@ -57,12 +57,12 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
             {bill.is_organizer ? (
               <Link
                 className="text-sm text-zinc-500 hover:text-zinc-700"
-                href={`/bills/${share_token}/edit`}
+                href={`/b/${code}/edit`}
               >
                 Edit bill
               </Link>
             ) : null}
-            <CopyButton shareToken={share_token} />
+            <CopyButton code={code} />
           </div>
         </div>
 

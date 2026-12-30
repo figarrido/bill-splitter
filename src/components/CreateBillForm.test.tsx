@@ -10,7 +10,7 @@ vi.mock('@/lib/signIn', () => ({ signIn }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  createBill.mockResolvedValue({ ok: true, data: { share_token: 't1' } });
+  createBill.mockResolvedValue({ ok: true, data: { code: 'c1' } });
 });
 
 function submit() {
@@ -27,7 +27,7 @@ it('waits for the session before it creates the bill', async () => {
   expect(createBill).not.toHaveBeenCalled();
 
   started({ ok: true, data: null });
-  await waitFor(() => { expect(push).toHaveBeenCalledWith('/bills/t1/edit'); });
+  await waitFor(() => { expect(push).toHaveBeenCalledWith('/b/c1/edit'); });
 });
 
 it('creates nothing when the session could not start, says why, and can be tried again', async () => {

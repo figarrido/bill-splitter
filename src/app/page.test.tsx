@@ -27,11 +27,11 @@ it('offers a new bill on a first visit, with no list, and signs nobody in: bots 
 
 it("lists the organizer's bills, each linking to its edit page, without signing in again", async () => {
   userId.mockResolvedValue('ana');
-  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', share_token: 't1' }] });
+  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1' }] });
 
   render(await Home());
 
-  expect(screen.getByRole('link', { name: 'Cumple' })).toHaveAttribute('href', '/bills/t1/edit');
+  expect(screen.getByRole('link', { name: 'Cumple' })).toHaveAttribute('href', '/b/c1/edit');
   expect(signIn).not.toHaveBeenCalled();
 });
 
