@@ -1,6 +1,5 @@
 import { type ActionResult } from "@/types/index";
 
-import { CHECK_FAILED, CHECK_NOT_LOADED } from "./messages";
 
 interface Turnstile {
   render: (box: HTMLElement, options: Record<string, unknown>) => string;
@@ -49,14 +48,14 @@ export async function captchaToken(
 ): Promise<ActionResult<string>> {
   const turnstile = await load();
   if (!turnstile) {
-    return { ok: false, error: CHECK_NOT_LOADED };
+    return { ok: false, error: "checkNotLoaded" };
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let widgetId: string | undefined;
   const result = await new Promise<ActionResult<string>>((resolve) => {
     const fail = () => {
-      resolve({ ok: false, error: CHECK_FAILED });
+      resolve({ ok: false, error: "checkFailed" });
       return true; // Handled: Turnstile logs nothing
     };
     const startTimer = () => {

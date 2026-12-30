@@ -1,6 +1,6 @@
 'use server';
 
-import { NO_SESSION } from '@/lib/messages';
+import { failed } from '@/lib/failed';
 import { sessionClient, userId } from '@/lib/supabase';
 
 import type { ActionResult, Bill, BillView } from '@/types/index';
@@ -14,7 +14,7 @@ export async function createBill(name: string): Promise<ActionResult<Bill>> {
     const supabase = await sessionClient();
     // Without an organizer nobody could change the bill later
     if (!(await userId(supabase))) {
-      return { ok: false, error: NO_SESSION };
+      return { ok: false, error: 'noSession' };
     }
     const { data, error } = await supabase
       .from('bills')
@@ -23,12 +23,12 @@ export async function createBill(name: string): Promise<ActionResult<Bill>> {
       .single();
 
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
 
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -48,11 +48,11 @@ export async function getMyBills(): Promise<ActionResult<Bill[]>> {
       .eq('organizer_id', organizerId)
       .order('created_at', { ascending: false });
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -65,15 +65,15 @@ export async function viewBill(code: string): Promise<ActionResult<BillView>> {
     const supabase = await sessionClient();
     const { data, error } = await supabase.rpc('view_bill_by_code', { bill_code: code });
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
     if (data === null) {
-      return { ok: false, error: 'Bill not found' };
+      return { ok: false, error: 'billNotFound' };
     }
     // The function in supabase/schemas/04_functions.sql builds exactly this
     return { ok: true, data: data as unknown as BillView };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -85,13 +85,13 @@ export async function getBillCode(shareToken: string): Promise<ActionResult<stri
     const supabase = await sessionClient();
     const { data, error } = await supabase.rpc('view_bill', { token: shareToken });
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
     // Also when the database is still behind the app: browsers keep a permanent redirect, so never a wrong one
     const code = (data as { code?: string } | null)?.code;
-    return code ? { ok: true, data: code } : { ok: false, error: 'Bill not found' };
+    return code ? { ok: true, data: code } : { ok: false, error: 'billNotFound' };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -110,14 +110,14 @@ export async function getBillByCode(code: string): Promise<ActionResult<Bill>> {
     if (error) {
       // PGRST116 = "The result contains 0 rows" (not found)
       if (error.code === 'PGRST116') {
-        return { ok: false, error: 'Bill not found' };
+        return { ok: false, error: 'billNotFound' };
       }
-      return { ok: false, error: error.message };
+      return failed(error);
     }
 
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -127,7 +127,7 @@ export async function getBillByCode(code: string): Promise<ActionResult<Bill>> {
  */
 export async function updateBillName(billId: string, name: string): Promise<ActionResult<Bill>> {
   if (!name.trim()) {
-    return { ok: false, error: 'Name cannot be empty' };
+    return { ok: false, error: 'emptyBillName' };
   }
 
   try {
@@ -140,12 +140,12 @@ export async function updateBillName(billId: string, name: string): Promise<Acti
       .single();
 
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
 
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -155,7 +155,7 @@ export async function updateBillName(billId: string, name: string): Promise<Acti
  */
 export async function updateBillTip(billId: string, tipPercentage: number): Promise<ActionResult<Bill>> {
   if (!Number.isInteger(tipPercentage) || tipPercentage < 0 || tipPercentage > 100) {
-    return { ok: false, error: 'Tip must be 0-100' };
+    return { ok: false, error: 'invalidTip' };
   }
 
   try {
@@ -168,12 +168,12 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
       .single();
 
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
 
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -193,11 +193,11 @@ export async function deleteBill(billId: string): Promise<ActionResult<null>> {
       .single();
 
     if (error) {
-      return { ok: false, error: error.message };
+      return failed(error);
     }
 
     return { ok: true, data: null };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }

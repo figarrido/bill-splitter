@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { CHECK_FAILED, CHECK_NOT_LOADED } from './messages';
 import { captchaToken } from './turnstile';
 
 type Options = Record<string, unknown> & Record<'callback', (token: string) => void> & Record<string, () => void>;
@@ -45,7 +44,7 @@ it.each([
   vi.stubGlobal('turnstile', undefined);
   const first = ask();
   happen();
-  expect(await first).toEqual({ ok: false, error: CHECK_NOT_LOADED });
+  expect(await first).toEqual({ ok: false, error: 'checkNotLoaded' });
   expect(script()).toBeNull();
   void ask();
   expect(script()).not.toBeNull();
@@ -57,7 +56,7 @@ it.each(['error-callback', 'expired-callback', 'timeout-callback', 'unsupported-
     const first = ask();
     await vi.advanceTimersByTimeAsync(0);
     options()[event]();
-    expect(await first).toEqual({ ok: false, error: CHECK_FAILED });
+    expect(await first).toEqual({ ok: false, error: 'checkFailed' });
     expect(remove).toHaveBeenCalledWith('w1');
 
     const second = ask();
@@ -79,5 +78,5 @@ it('gives up on a check that never answers, but not while the person is answerin
   options()['after-interactive-callback']();
   expect(onWaiting).toHaveBeenLastCalledWith(false);
   await vi.advanceTimersByTimeAsync(30_000);
-  expect(await token).toEqual({ ok: false, error: CHECK_FAILED });
+  expect(await token).toEqual({ ok: false, error: 'checkFailed' });
 });

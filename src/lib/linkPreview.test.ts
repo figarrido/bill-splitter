@@ -40,7 +40,7 @@ it("keeps everything but the bill's name out of the tags", async () => {
 });
 
 it('says nothing about a bill it could not read, and keeps it out of search engines', async () => {
-  viewBill.mockResolvedValue({ ok: false, error: 'Bill not found' });
+  viewBill.mockResolvedValue({ ok: false, error: 'billNotFound' });
 
   expect(await billMetadata('nope')).toEqual({ robots: { index: false } });
 });

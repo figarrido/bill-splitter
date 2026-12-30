@@ -1,5 +1,6 @@
 'use server';
 
+import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
 
 import type { ActionResult, Item } from '@/types/index';
@@ -15,10 +16,10 @@ export async function getItemsByBillId(billId: string): Promise<ActionResult<Ite
       .select()
       .eq('bill_id', billId)
       .order('created_at', { ascending: true });
-    if (error) {return { ok: false, error: error.message };}
+    if (error) {return failed(error);}
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -34,10 +35,10 @@ export async function addItem(
 ): Promise<ActionResult<Item>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
-    return { ok: false, error: 'Item name cannot be empty' };
+    return { ok: false, error: 'emptyItemName' };
   }
   if (!Number.isInteger(price) || price < 0) {
-    return { ok: false, error: 'Price must be a non-negative integer' };
+    return { ok: false, error: 'invalidPrice' };
   }
   try {
     const supabase = await sessionClient();
@@ -46,10 +47,10 @@ export async function addItem(
       .insert({ bill_id: billId, name: trimmedName, price })
       .select()
       .single();
-    if (error) {return { ok: false, error: error.message };}
+    if (error) {return failed(error);}
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -67,18 +68,18 @@ export async function updateItem(
   const sanitized: { name?: string; price?: number; quantity?: number } = {};
   if (patch.name !== undefined) {
     const trimmed = patch.name.trim();
-    if (!trimmed) {return { ok: false, error: 'Item name cannot be empty' };}
+    if (!trimmed) {return { ok: false, error: 'emptyItemName' };}
     sanitized.name = trimmed;
   }
   if (patch.price !== undefined) {
     if (!Number.isInteger(patch.price) || patch.price < 0) {
-      return { ok: false, error: 'Price must be a non-negative integer' };
+      return { ok: false, error: 'invalidPrice' };
     }
     sanitized.price = patch.price;
   }
   if (patch.quantity !== undefined) {
     if (!Number.isInteger(patch.quantity) || patch.quantity < 1) {
-      return { ok: false, error: 'Quantity must be a positive integer' };
+      return { ok: false, error: 'invalidQuantity' };
     }
     sanitized.quantity = patch.quantity;
   }
@@ -90,10 +91,10 @@ export async function updateItem(
       .eq('item_id', itemId)
       .select()
       .single();
-    if (error) {return { ok: false, error: error.message };}
+    if (error) {return failed(error);}
     return { ok: true, data };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }
 
@@ -105,9 +106,9 @@ export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   try {
     const supabase = await sessionClient();
     const { error } = await supabase.from('items').delete().eq('item_id', itemId).select('item_id').single();
-    if (error) {return { ok: false, error: error.message };}
+    if (error) {return failed(error);}
     return { ok: true, data: null };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    return failed(err);
   }
 }

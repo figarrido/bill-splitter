@@ -3,11 +3,14 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
+import { type Dictionary } from '@/dictionaries/es';
+
 interface CopyButtonProps {
   code: string;
+  t: Dictionary['copyLink'];
 }
 
-export default function CopyButton({ code }: CopyButtonProps) {
+export default function CopyButton({ code, t }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -35,7 +38,7 @@ export default function CopyButton({ code }: CopyButtonProps) {
       ) : (
         <Copy size={14} />
       )}
-      {copied ? 'Copied!' : 'Copy link'}
+      {copied ? t.copied : t.copy}
     </button>
   );
 }
