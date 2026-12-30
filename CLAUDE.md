@@ -112,6 +112,7 @@ Amounts are integers in the currency's smallest unit (for CLP, the peso) and are
 ## Key Conventions
 
 - Read `DESIGN.md` before any interface work: its tokens, contrast pairs and illustration rules apply to every screen
+- Build screens from `PageShell` and `src/components/ui/` (`Button`, `Input`, `Chip`, `ErrorMessage`, `Warning`), with DESIGN.md's colors and its text styles (`type-*` in `globals.css`). `pnpm lint` rejects Tailwind's own palette, colors written by hand, `text-xs` and `opacity-*`
 - Server components by default, `'use client'` only when needed
 - API routes in `src/app/api/`
 - Server actions (`src/actions/`) return an `ActionResult`, whose `error` is a key of the dictionaries' `errors` (an unplanned error goes through `failed()`, which logs it), never throw, and never call `redirect` or `revalidatePath`: the caller decides what the person sees next
