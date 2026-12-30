@@ -5,6 +5,7 @@ import { createBillStore } from './billStore';
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
   updateBillTip: vi.fn(),
+  updateBillPayer: vi.fn(),
   updateBillDiscount: vi.fn(),
   addItem: vi.fn(),
   updateItem: vi.fn(),
@@ -261,4 +262,60 @@ it("saves only what changed of the bill's discount, and marks it when it fails",
   await bill.settled();
   expect(actions.updateBillDiscount).toHaveBeenLastCalledWith('b1', { discount_percentage: null, discount_amount: 5000, discount_cap: null });
   expect(actions.updateBillTip).not.toHaveBeenCalled();
+});
+
+it('saves a payer the server has not saved yet, and sends them again after the participant on retry', async () => {
+  const bill = store();
+  actions.addParticipant.mockResolvedValueOnce(failure);
+  actions.updateBillPayer.mockResolvedValueOnce(failure);
+  bill.addParticipant('Benja');
+  const { participant_id: benja } = bill.getState().participants[1];
+  bill.editBill({ payer_id: benja });
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({ [`${benja}.name`]: 'notSaved', 'bill.payer_id': 'notSaved' });
+  bill.retry();
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({});
+  expect(actions.updateBillPayer).toHaveBeenLastCalledWith('b1', benja);
+  expect(actions.addParticipant.mock.invocationCallOrder[1]).toBeLessThan(actions.updateBillPayer.mock.invocationCallOrder[1]);
+});
+
+it('has no payer once they are removed, and has them back when they could not be', async () => {
+  const bill = store();
+  bill.editBill({ payer_id: 'ana' });
+  await bill.settled();
+  actions.deleteParticipant.mockResolvedValueOnce(failure);
+  bill.removeParticipant('ana');
+  expect(bill.getState().payer_id).toBeNull();
+  await bill.settled();
+  expect(bill.getState().payer_id).toBe('ana');
+  // What bringing them back sends again
+  await bill.settled();
+
+  bill.removeParticipant('ana');
+  await bill.settled();
+  expect(bill.getState()).toMatchObject({ payer_id: null, participants: [], errors: {} });
+  // The database cleared it by itself
+  expect(actions.updateBillPayer.mock.calls).toEqual([['b1', 'ana']]);
+});
+
+it('forgets a payer that was not saved when they are removed', async () => {
+  const bill = store();
+  actions.updateBillPayer.mockResolvedValueOnce(failure);
+  bill.editBill({ payer_id: 'ana' });
+  bill.removeParticipant('ana');
+  await bill.settled();
+  bill.addParticipant('Benja');
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({});
+
+  const other = store();
+  actions.updateBillPayer.mockResolvedValueOnce(failure);
+  other.editBill({ payer_id: 'ana' });
+  await other.settled();
+  expect(other.getState().errors).toEqual({ 'bill.payer_id': 'notSaved' });
+  other.removeParticipant('ana');
+  await other.settled();
+  expect(other.getState().errors).toEqual({});
+  expect(other.hasUnsaved()).toBe(false);
 });

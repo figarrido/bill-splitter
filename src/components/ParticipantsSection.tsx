@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import FieldError from '@/components/FieldError';
+import PayerPicker from '@/components/PayerPicker';
 import Button from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { type Dictionary } from '@/dictionaries/es';
@@ -124,6 +125,7 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
         </Button>
       </div>
       <FieldError error={error} id="participant-name-error" t={t} onRetry={store.retry} />
+      {bill.participants.length > 0 ? <PayerPicker bill={bill} store={store} t={t} /> : null}
     </section>
   );
 }

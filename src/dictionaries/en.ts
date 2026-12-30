@@ -37,9 +37,11 @@ const en: Dictionary = {
     edit: 'Edit',
     tip: 'Tip',
     unassigned: {
-      one: '{count} unassigned item. The totals are incomplete.',
-      other: '{count} unassigned items. The totals are incomplete.',
+      one: '{count} unassigned item.',
+      other: '{count} unassigned items.',
     },
+    pending: 'Still to split: {amount}, tip included.',
+    paid: '{name} paid',
     noParticipants: 'Nobody is on this bill yet.',
     subtotal: 'Subtotal',
     itemDiscounts: 'Item discounts',
@@ -112,6 +114,9 @@ const en: Dictionary = {
     namePlaceholder: 'Name',
     add: 'Add',
     remove: 'Remove {name}',
+    whoPaid: 'Who paid?',
+    paid: '{name} paid',
+    nobodyPaid: 'Nobody yet',
   },
   errors: {
     noSession: "We couldn't get you started. Reload the page and try again.",

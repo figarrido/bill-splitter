@@ -10,6 +10,7 @@ import type { Bill, ViewItem } from '@/types/index';
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
   updateBillTip: vi.fn(),
+  updateBillPayer: vi.fn(),
   updateBillDiscount: vi.fn(),
   deleteBill: vi.fn(),
   addItem: vi.fn(),
@@ -266,9 +267,35 @@ it('shows the discount a bill already has', () => {
   expect(screen.getByRole('button', { name: 'Descuento en pesos', pressed: true })).toBeInTheDocument();
 });
 
+it('picks who paid, and clears it, only for whoever asks', async () => {
+  edit([schop], []);
+  expect(screen.queryByRole('button', { name: '¿Quién pagó?' })).not.toBeInTheDocument();
+  participantField().focus();
+  type('Ana');
+  enter();
+  type('Benja');
+  enter();
+  const question = screen.getByRole('button', { name: '¿Quién pagó?', expanded: false });
+  expect(screen.queryByRole('button', { name: 'Benja' })).not.toBeInTheDocument();
+  fireEvent.click(question);
+  expect(screen.getByRole('button', { name: 'Nadie todavía', pressed: true })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Benja', pressed: false }));
+  const answer = screen.getByRole('button', { name: 'Pagó Benja', expanded: false });
+  expect(answer).toHaveFocus();
+  await waitFor(() => { expect(actions.addParticipant).toHaveBeenCalledTimes(2); });
+  const benja: unknown = actions.addParticipant.mock.calls[1][2];
+  await waitFor(() => { expect(actions.updateBillPayer).toHaveBeenLastCalledWith(bill.bill_id, benja); });
+
+  fireEvent.click(answer);
+  fireEvent.click(screen.getByRole('button', { name: 'Nadie todavía' }));
+  expect(screen.getByRole('button', { name: '¿Quién pagó?' })).toBeInTheDocument();
+  await waitFor(() => { expect(actions.updateBillPayer).toHaveBeenLastCalledWith(bill.bill_id, null); });
+});
+
 it('assigns with one tap per participant, and warns until every item has somebody', async () => {
   edit([schop]);
-  expect(screen.getByText('1 ítem sin asignar. Los totales están incompletos.')).toBeInTheDocument();
+  // 3.500 and 350 of tip
+  expect(screen.getByText('1 ítem sin asignar. Falta repartir $3.850, propina incluida.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
   const picker = within(screen.getByRole('group', { name: 'Schop' }));
   fireEvent.click(picker.getByRole('button', { name: 'Ana' }));

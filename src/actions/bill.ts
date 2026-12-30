@@ -216,6 +216,29 @@ export async function updateBillDiscount(
 }
 
 /**
+ * Sets who paid the venue, one of the bill's participants, or null for nobody yet.
+ */
+export async function updateBillPayer(billId: string, payerId: string | null): Promise<ActionResult<Bill>> {
+  try {
+    const supabase = await sessionClient();
+    const { data, error } = await supabase
+      .from('bills')
+      .update({ payer_id: payerId })
+      .eq('bill_id', billId)
+      .select()
+      .single();
+
+    if (error) {
+      return failed(error);
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/**
  * Deletes a bill identified by billId.
  * Cascade deletes items, participants, and item_participants via DB constraints.
  */

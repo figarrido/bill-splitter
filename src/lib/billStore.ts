@@ -1,4 +1,4 @@
-import { updateBillDiscount, updateBillName, updateBillTip } from '@/actions/bill';
+import { updateBillDiscount, updateBillName, updateBillPayer, updateBillTip } from '@/actions/bill';
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { addParticipant, deleteParticipant, setAssignees } from '@/actions/participant';
 import { unitsOf } from '@/utils/calculations';
@@ -12,7 +12,7 @@ export interface BillState extends BillToSplit {
   errors: Partial<Record<string, ErrorCode>>;
 }
 
-type BillFields = Pick<BillState, 'name' | 'tip_percentage'> & BillDiscount;
+type BillFields = Pick<BillState, 'name' | 'tip_percentage' | 'payer_id'> & BillDiscount;
 type ItemFields = Pick<ViewItem, (typeof ITEM_FIELDS)[number]>;
 
 const DISCOUNT_FIELDS = ['discount_percentage', 'discount_amount', 'discount_cap'] as const;
@@ -79,6 +79,10 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
     if (savedBill.tip_percentage !== tip_percentage) {
       const sent = await send(['bill.tip_percentage'], () => updateBillTip(billId, tip_percentage));
       savedBill.tip_percentage = sent ? tip_percentage : undefined;
+    }
+    const { payer_id } = state;
+    if (savedBill.payer_id !== payer_id) {
+      savedBill.payer_id = (await send(['bill.payer_id'], () => updateBillPayer(billId, payer_id ?? null))) ? payer_id : undefined;
     }
     const now = state;
     const changed = DISCOUNT_FIELDS.filter((field) => savedBill[field] !== now[field]);
@@ -203,24 +207,35 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
       const index = state.participants.findIndex((p) => p.participant_id === id);
       const participant = state.participants[index];
       const had = new Map(state.items.filter((item) => item.assignee_ids.includes(id)).map((item) => [item.item_id, unitsOf(item, id)]));
+      const paid = state.payer_id === id;
       set({
+        ...(paid && { payer_id: null }),
         participants: state.participants.filter((other) => other !== participant),
         items: state.items.map((item) => {
           const ids = item.assignee_ids.filter((other) => other !== id);
           return { ...item, assignee_ids: ids, units: onlyUneven(item.units ?? {}, ids) };
         }),
       });
-      forget(id);
+      function forgetThem() {
+        forget(id);
+        if (paid && !state.payer_id) {
+          setError('bill.payer_id');
+        }
+      }
+      forgetThem();
       enqueue(async () => {
         // Again: the save on its way may have failed since
-        forget(id);
+        forgetThem();
         const saved = savedParticipants.get(id);
         if (saved === undefined) {
           return;
         }
         const result = await deleteParticipant(id).catch(() => ({ ok: false }));
         if (result.ok) {
-          // The database took them off their items too
+          // The database took them off their items too, and off the bill
+          if (savedBill.payer_id === id) {
+            savedBill.payer_id = null;
+          }
           for (const item of savedItems.values()) {
             if (item?.assignee_ids) {
               item.assignee_ids = item.assignee_ids.filter((other) => other !== id);
@@ -235,6 +250,10 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
             }),
           });
           setError(`${id}.name`, 'notDeleted');
+          if (paid && !state.payer_id) {
+            set({ payer_id: id });
+            enqueue(saveBill);
+          }
         }
       });
     },
@@ -242,9 +261,10 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
     /** Sends again everything that was not saved. */
     retry: () => {
       set({ errors: Object.fromEntries(Object.entries(state.errors).filter(([, error]) => error !== 'notSaved')) });
-      enqueue(saveBill);
       state.participants.forEach((p) => { enqueue(() => saveParticipant(p.participant_id)); });
       state.items.forEach((item) => { enqueue(() => saveItem(item.item_id)); });
+      // After the participants: one of them may be the payer
+      enqueue(saveBill);
     },
   };
 }
