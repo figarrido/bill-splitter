@@ -24,8 +24,8 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
   warning so nothing falls through the cracks.
 - **Your bills** — the home page lists the bills created in this browser; an
   anonymous session, with no account, remembers them.
-- **Shareable summary** — read-only per-participant breakdown at a `share_token`
-  URL; copy the link with one click.
+- **Shareable summary** — read-only per-participant breakdown at a short
+  `/b/<code>` address; copy the link with one click.
 
 ## Tech Stack
 
@@ -84,8 +84,9 @@ src/
   actions/     server actions — Supabase data access (bill, item, participant)
   app/         App Router routes:
                  /                          home: create a bill
-                 /bills/[share_token]        read-only summary
-                 /bills/[share_token]/edit   editor
+                 /b/[code]                   read-only summary
+                 /b/[code]/edit              editor
+                 /bills/[share_token]        addresses sent before: redirect to /b/[code]
   components/  React components (shadcn/ui in components/ui/)
   lib/         Supabase client + shadcn utils
   utils/       pure calculation & formatting functions
