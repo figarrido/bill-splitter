@@ -54,9 +54,10 @@ create table if not exists public.participants (
   created_at timestamptz not null default now()
 );
 
--- Item-participants junction: which participants share an item
+-- Item-participants junction: which participants share an item, and how many units each had
 create table if not exists public.item_participants (
   item_id   uuid not null references public.items(item_id) on delete cascade,
   participant_id uuid not null references public.participants(participant_id) on delete cascade,
+  units integer not null default 1,
   primary key (item_id, participant_id)
 );

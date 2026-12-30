@@ -15,7 +15,9 @@ as $$
     'items', coalesce((
       select jsonb_agg(jsonb_build_object(
         'item_id', i.item_id, 'name', i.name, 'price', i.price, 'quantity', i.quantity,
-        'assignee_ids', coalesce((select jsonb_agg(ip.participant_id) from public.item_participants ip where ip.item_id = i.item_id), '[]')
+        'assignee_ids', coalesce((select jsonb_agg(ip.participant_id) from public.item_participants ip where ip.item_id = i.item_id), '[]'),
+        -- Only of those who had other than one
+        'units', coalesce((select jsonb_object_agg(ip.participant_id, ip.units) from public.item_participants ip where ip.item_id = i.item_id and ip.units <> 1), '{}')
       ) order by i.created_at, i.item_id)
       from public.items i where i.bill_id = b.bill_id
     ), '[]')
@@ -36,3 +38,23 @@ $$;
 
 revoke execute on function public.view_bill_by_code(text) from public;
 grant execute on function public.view_bill_by_code(text) to anon, authenticated;
+
+-- Replaces who had an item, and how many units each (the two lists go together), all or nothing.
+-- It runs with the caller's rights: the policies let only the organizer. Anyone else gets an error, not a silent nothing.
+create or replace function public.set_item_participants(item uuid, participant_ids uuid[], units integer[]) returns void
+language plpgsql security invoker set search_path = ''
+as $$
+begin
+  -- Locked, so that two saves of one item go one after the other
+  perform 1 from public.items i where i.item_id = item for update;
+  if not found then
+    raise exception 'no such item among your bills' using errcode = 'insufficient_privilege';
+  end if;
+  delete from public.item_participants ip where ip.item_id = item;
+  insert into public.item_participants (item_id, participant_id, units)
+    select item, had.participant_id, had.units from unnest(participant_ids, units) as had(participant_id, units);
+end
+$$;
+
+revoke execute on function public.set_item_participants(uuid, uuid[], integer[]) from public, anon;
+grant execute on function public.set_item_participants(uuid, uuid[], integer[]) to authenticated;
