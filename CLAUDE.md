@@ -92,7 +92,7 @@ Keep them fast; the whole suite should stay under a minute:
 - **Actions**: Server actions in `src/actions/` (data-access functions using Supabase)
 - **Utils**: Pure utility functions in `src/utils/` (calculations, formatting — no side effects)
 - **Lib**: External service clients in `src/lib/` (Supabase client `supabase.ts`, shadcn `utils.ts`)
-- **Session**: creating a bill signs the organizer in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. With `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, it first gets a Cloudflare Turnstile token (`src/lib/turnstile.ts`), loaded only then. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill`, which returns what a participant may see. A new column shows there only if you add it.
+- **Session**: creating a bill signs the organizer in anonymously, in the browser (`src/lib/signIn.ts`), because Supabase limits sign-ins per IP address. With `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, it first gets a Cloudflare Turnstile token (`src/lib/turnstile.ts`), loaded only then. The server keeps the session in `httpOnly` cookies (`startSession`) and `src/proxy.ts` renews it. Read and write data only through `sessionClient()`; never share a client between requests. The view link signs nobody in: it reads only through `view_bill_by_code`, which returns what `view_bill` builds: what a participant may see. A new column shows there only if you add it to `view_bill`.
 - **Types**: Shared TypeScript types in `src/types/`
 - **Tests**: Co-located with source using `*.test.ts(x)` naming, setup in `src/test/`
 
@@ -103,6 +103,8 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 - **Bill**: has many Items
 - **Item**: belongs to a Bill, assigned to one or more Participants
 - **Participant**: belongs to a Bill
+
+A bill lives at `/b/<code>` and `/b/<code>/edit`; build every link from `code`. `/bills/<share_token>`, sent before, redirects there for good: never remove it or `share_token`.
 
 Amounts are integers in the currency's smallest unit (for CLP, the peso) and are named for what they are: `price`, `total`.
 
@@ -144,7 +146,7 @@ supabase/schemas/
   01_tables.sql       — table definitions
   02_constraints.sql  — unique indexes, check constraints, FK indexes
   03_rls.sql          — Row-Level Security policies: only a bill's organizer reads or changes it and what is under it
-  04_functions.sql    — functions; `view_bill` is what the view link reads, with no session
+  04_functions.sql    — functions; `view_bill_by_code` is what the view link reads, with no session; `view_bill` builds it, and leads an old address to its code
 ```
 
 `supabase/schemas/` is the default declarative schema directory for the CLI v3 pg-delta engine, so `supabase db schema declarative sync` treats these files as the source of truth.
