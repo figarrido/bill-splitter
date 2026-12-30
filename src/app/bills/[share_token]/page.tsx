@@ -1,18 +1,24 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { viewBill } from '@/actions/bill';
 import CopyButton from '@/components/CopyButton';
+import { billMetadata, readBill } from '@/lib/linkPreview';
 import { calculateParticipantSubtotals, calculateTipShares, formatCurrency } from '@/utils/calculations';
+
+import type { Metadata } from 'next';
 
 interface SummaryPageProps {
   params: Promise<{ share_token: string }>;
 }
 
+export async function generateMetadata({ params }: SummaryPageProps): Promise<Metadata> {
+  return billMetadata((await params).share_token);
+}
+
 export default async function SummaryPage({ params }: SummaryPageProps) {
   const { share_token } = await params;
 
-  const billResult = await viewBill(share_token);
+  const billResult = await readBill(share_token);
   if (!billResult.ok) {
     notFound();
   }
