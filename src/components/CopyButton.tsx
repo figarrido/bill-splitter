@@ -3,6 +3,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
+import Button from '@/components/ui/button';
 import { type Dictionary } from '@/dictionaries/es';
 
 interface CopyButtonProps {
@@ -28,17 +29,9 @@ export default function CopyButton({ code, t }: CopyButtonProps) {
   }
 
   return (
-    <button
-      className="flex items-center gap-1.5 rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
-      type="button"
-      onClick={() => void handleCopy()}
-    >
-      {copied ? (
-        <Check size={14} />
-      ) : (
-        <Copy size={14} />
-      )}
+    <Button variant="secondary" onClick={() => void handleCopy()}>
+      {copied ? <Check aria-hidden size={20} /> : <Copy aria-hidden size={20} />}
       {copied ? t.copied : t.copy}
-    </button>
+    </Button>
   );
 }

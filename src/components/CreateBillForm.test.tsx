@@ -59,3 +59,14 @@ it('asks the person to answer the check only while it waits for them', async () 
   expect(await screen.findByText(es.errors.checkFailed)).toBeInTheDocument();
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
+
+it('points to the field when it has no name, and lets it be fixed', () => {
+  render(<CreateBillForm signedIn errors={es.errors} t={es.createBill} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Dividir una cuenta' }));
+
+  const field = screen.getByLabelText('Nombre de la cuenta');
+  expect(field).toBeInvalid();
+  expect(field).toHaveAccessibleDescription(es.errors.emptyBillName);
+  expect(createBill).not.toHaveBeenCalled();
+});

@@ -24,15 +24,17 @@ it('offers a new bill on a first visit, with no list, and signs nobody in: bots 
   expect(signIn).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Aquí van a quedar tus cuentas' })).toBeInTheDocument();
 });
 
 it("lists the organizer's bills, each linking to its edit page, without signing in again", async () => {
   userId.mockResolvedValue('ana');
-  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1' }] });
+  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1', created_at: '2026-12-26T12:00:00Z' }] });
 
   render(await Home());
 
-  expect(screen.getByRole('link', { name: 'Cumple' })).toHaveAttribute('href', '/b/c1/edit');
+  expect(screen.getByRole('link', { name: /Cumple/ })).toHaveAttribute('href', '/b/c1/edit');
+  expect(screen.queryByText('Aquí van a quedar tus cuentas')).not.toBeInTheDocument();
   expect(signIn).not.toHaveBeenCalled();
 });
 
@@ -43,18 +45,19 @@ it('says so when the bills could not be read, and still offers a new one', async
   render(await Home());
 
   expect(screen.getByRole('alert')).toHaveTextContent("No pudimos cargar tus cuentas");
+  expect(screen.queryByText('Aquí van a quedar tus cuentas')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
 });
 
 it('reads in English for a browser that asks for it, and names each language in its own', async () => {
   accept.mockReturnValue('en-US,en;q=0.9');
-  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1' }] });
+  getMyBills.mockResolvedValue({ ok: true, data: [{ bill_id: 'b1', name: 'Cumple', code: 'c1', created_at: '2026-12-26T12:00:00Z' }] });
 
   render(await Home());
 
   expect(screen.getByRole('heading', { name: 'Splitner' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Split a bill' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Cumple' })).toHaveAttribute('href', '/b/c1/edit');
+  expect(screen.getByRole('link', { name: /Cumple/ })).toHaveAttribute('href', '/b/c1/edit');
   expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'false');
 });
