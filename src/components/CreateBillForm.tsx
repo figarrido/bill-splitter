@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { createBill } from '@/actions/bill';
 import { signIn } from '@/lib/signIn';
@@ -11,13 +11,6 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  // On opening the app, so creating the bill doesn't wait for it
-  useEffect(() => {
-    if (!signedIn) {
-      void signIn();
-    }
-  }, [signedIn]);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,6 +23,7 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
     setError('');
     setLoading(true);
 
+    // Only now: bots open the home page too, and each would leave a user
     const session = signedIn ? { ok: true as const } : await signIn();
     const result = session.ok ? await createBill(name.trim()) : session;
 
