@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "bills": {
                   Row: {
-                    "bill_id": string,"created_at": string,"name": string,"share_token": string,"tip_percentage": number
+                    "bill_id": string,"created_at": string,"name": string,"organizer_id": string | null,"share_token": string,"tip_percentage": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id"?: string,"created_at"?: string,"name": string,"share_token"?: string,"tip_percentage"?: number
+                    "bill_id"?: string,"created_at"?: string,"name": string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"name"?: string,"share_token"?: string,"tip_percentage"?: number
+                    "bill_id"?: string,"created_at"?: string,"name"?: string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
                   }
                   Relationships: [
                     
