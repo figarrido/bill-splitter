@@ -159,6 +159,6 @@ Migration files in `supabase/migrations/` are committed to git. On merge to main
 
 ## Agent Docs
 
-- **Issue tracker**: GitHub Issues for `figarrido/bill-splitter`, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+- **Issue tracker**: GitHub Issues for `figarrido/splitner`, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus `tracking` for parent issues. See `docs/agents/triage-labels.md`.
 - **Domain docs**: single context, `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
