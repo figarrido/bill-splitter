@@ -1,6 +1,7 @@
 /* PROTOTYPE, throwaway: foam loading, three versions (#37). Only transform and opacity move. */
 .foam { --bg:#feeee1; --ink:#0a231f; --card:#fffaf4; --muted:#f1dfd1; --muted-fg:#526560; --accent:#fddbe0; --primary:#f77d88; --pink-soft:#fea3b3; --amber:#fdb223; --input:#6e827d; --bar-muted:#d7c7ba;
   --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+  --edge-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fddbe0' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
   --edge-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' transform='matrix(1 0 0 -1 0 18)' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
   --edge-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -3 120 21' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3Cpath fill='none' stroke='%23b9a18d' stroke-width='2.2' d='M0 12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12'/%3E%3C/svg%3E");
   background:var(--bg); color:var(--ink); min-height:100dvh; font-family:var(--f-sans); }
@@ -16,6 +17,22 @@
 @keyframes drift { from { transform:translateX(0) } to { transform:translateX(-10px) } }
 .foam .bubble { position:absolute; bottom:-14px; border-radius:50%; background:var(--card); box-shadow:inset 0 0 0 2px #d9c0ab; animation:up var(--t,4s) linear infinite; animation-delay:var(--d,0s); opacity:0; }
 @keyframes up { 0% { transform:translateY(0) scale(.6); opacity:0 } 15% { opacity:1 } 85% { opacity:1 } 100% { transform:translateY(-420px) scale(1.1); opacity:0 } }
+
+/* 2A and 2B: livelier. A bubble rises the whole height of its box, swaying, and pops at the top. */
+.foam .fizzbox { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.foam .rise { position:absolute; top:0; bottom:0; width:0; animation:rise-all var(--t) linear infinite; animation-delay:var(--d); }
+.foam .rise i { position:absolute; bottom:0; border-radius:50%; background:var(--c,var(--card)); box-shadow:inset 0 0 0 2px #d9c0ab; animation:sway var(--s) ease-in-out infinite alternate; }
+.foam .rise i::after { content:""; position:absolute; left:22%; top:20%; width:26%; height:26%; border-radius:50%; background:#fff; }
+@keyframes rise-all { 0% { transform:translateY(8%); opacity:0 } 8% { opacity:1 } 90% { opacity:1 } 97% { transform:translateY(-97%) scale(1); opacity:1 } 100% { transform:translateY(-100%) scale(1.5); opacity:0 } }
+@keyframes sway { from { transform:translateX(calc(var(--a)*-1)) } to { transform:translateX(var(--a)) } }
+.foam .crown { position:absolute; left:-12px; right:-12px; top:-16px; height:30px; transform-origin:50% 100%; pointer-events:none; }
+.foam .crown i { position:absolute; inset:0; border-radius:0 0 12px 12px; background:var(--edge) var(--x,0) 0/var(--w,96px) 24px repeat-x, linear-gradient(var(--card),var(--card)) 0 23px/100% 8px no-repeat; animation:bob var(--t,1.8s) ease-in-out infinite alternate; animation-delay:var(--d,0s); }
+.foam .crown i.back { background:var(--edge-back) var(--x,0) 0/var(--w,96px) 24px repeat-x; top:-7px }
+@keyframes bob { from { transform:translate(-9px,3px) scaleY(.88) } to { transform:translate(9px,-3px) scaleY(1.12) } }
+.b2 .crown { animation:swell 3.4s cubic-bezier(.2,.7,.3,1) both } @keyframes swell { from { transform:scaleY(.4) } to { transform:scaleY(var(--swell,1.7)) } }
+.b1 .sk,.b2 .sk { animation:nudge 2.6s ease-in-out infinite; animation-delay:var(--d,0s) } @keyframes nudge { 0%,30%,100% { transform:translateY(0) } 48% { transform:translateY(-3px) } 66% { transform:translateY(1px) } }
+/* The foam goes down as the page arrives. */
+.foam .bye { position:absolute; left:0; right:0; top:0; height:0; } .foam .bye .crown { animation:settle .55s cubic-bezier(.5,0,.8,.4) both } @keyframes settle { from { transform:scaleY(1.4); opacity:1 } to { transform:scaleY(0); opacity:0 } }
 
 /* 3: the receipt fills with beer. */
 .foam .beer { position:absolute; left:0; right:0; bottom:0; height:100%; transform:translateY(100%); animation:fill 6s cubic-bezier(.1,.6,.3,1) forwards; }
@@ -35,4 +52,4 @@
 
 .foam .late { animation:show .15s .15s both } .foam .in { animation:show .25s both } @keyframes show { from { opacity:0 } to { opacity:1 } }
 .foam .torn { -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% calc(100% + 1px)/14px 100% repeat-x; mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% calc(100% + 1px)/14px 100% repeat-x }
-@media (prefers-reduced-motion:reduce) { .foam *, .foam *::before, .foam *::after { animation:none !important } .foam .late,.foam .in { opacity:1 } .foam .beer { transform:translateY(45%) } .glass .liquid { transform:translateY(25%) } .foam .bubble { display:none } .foam .sk::after { display:none } }
+@media (prefers-reduced-motion:reduce) { .foam *, .foam *::before, .foam *::after { animation:none !important } .foam .late,.foam .in { opacity:1 } .foam .beer { transform:translateY(45%) } .glass .liquid { transform:translateY(25%) } .foam .bubble,.foam .fizzbox,.foam .bye { display:none } .foam .sk::after { display:none } }
