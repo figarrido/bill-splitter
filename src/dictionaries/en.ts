@@ -1,0 +1,93 @@
+import type { Dictionary } from './es';
+
+const en: Dictionary = {
+  lang: 'en',
+  locale: 'en-US',
+  language: 'Language',
+  home: {
+    yourBills: 'Your bills',
+    loadFailed: "We couldn't load your bills. Reload the page and try again.",
+  },
+  createBill: {
+    name: 'Bill name',
+    placeholder: 'e.g. Dinner at La Mar',
+    submit: 'Split a bill',
+    creating: 'Creating…',
+    waiting: 'Complete the security check below to continue.',
+  },
+  notFound: {
+    bill: "We couldn't find this bill",
+    billHint: 'It may no longer exist, or the link may be incomplete.',
+    page: "We couldn't find this page",
+    pageHint: 'Check that the address is right.',
+    home: 'Go home',
+  },
+  view: {
+    home: 'Home',
+    edit: 'Edit',
+    tip: 'Tip',
+    unassigned: {
+      one: '{count} unassigned item. The totals are incomplete.',
+      other: '{count} unassigned items. The totals are incomplete.',
+    },
+    noParticipants: 'Nobody is on this bill yet.',
+    subtotal: 'Subtotal',
+    tipShare: 'Tip',
+    total: 'Total',
+  },
+  copyLink: {
+    copy: 'Copy link',
+    copied: 'Copied!',
+  },
+  editor: {
+    rename: 'Change the name',
+    home: 'Home',
+    summary: 'View summary',
+    tip: 'Tip',
+    unassigned: 'Some items are unassigned',
+    assignFirst: 'Some items are unassigned. Assign them before you share the bill.',
+    options: 'Bill options',
+    delete: 'Delete this bill',
+    confirmDelete: 'Delete this bill forever?',
+    cancel: 'Cancel',
+    confirm: 'Delete',
+    deleting: 'Deleting…',
+  },
+  items: {
+    loading: 'Loading items…',
+    item: 'Item',
+    price: 'Price',
+    quantity: 'Qty',
+    decrease: 'Decrease quantity',
+    increase: 'Increase quantity',
+    delete: 'Delete item',
+    unassigned: 'Unassigned',
+    subtotal: 'Subtotal',
+    tip: 'Tip',
+    total: 'Total',
+  },
+  participants: {
+    title: 'Participants',
+    namePlaceholder: 'Participant name',
+    add: 'Add',
+    adding: 'Adding…',
+    remove: 'Remove {name}',
+  },
+  errors: {
+    noSession: "We couldn't get you started. Reload the page and try again.",
+    checkFailed: "The security check didn't go through. Try again.",
+    checkNotLoaded:
+      "We couldn't load the security check. Check your connection, pause your ad blocker if you use one, and try again.",
+    billNotFound: "We couldn't find this bill.",
+    emptyBillName: 'Give the bill a name.',
+    emptyItemName: 'Give the item a name.',
+    emptyParticipantName: 'Enter a name.',
+    participantExists: 'Someone with that name is already on this bill.',
+    invalidTip: 'The tip must be between 0% and 100%.',
+    invalidPrice: 'The price must be a whole number, with no decimals.',
+    invalidQuantity: 'The quantity must be 1 or more.',
+    unexpected: 'Something went wrong. Reload the page and try again.',
+  },
+};
+
+export default en;
