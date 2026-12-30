@@ -22,6 +22,8 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
   participant's subtotal so heavier orders carry more of the tip.
 - **Unassigned-item guard** — items with no one assigned are flagged with a
   warning so nothing falls through the cracks.
+- **Your bills** — the home page lists the bills created in this browser; an
+  anonymous session, with no account, remembers them.
 - **Shareable summary** — read-only per-participant breakdown at a `share_token`
   URL; copy the link with one click.
 
