@@ -1,0 +1,261 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import es from '@/dictionaries/es';
+
+import BillEditor from './BillEditor';
+
+import type { Bill, ViewItem } from '@/types/index';
+
+const actions = vi.hoisted(() => ({
+  updateBillName: vi.fn(),
+  updateBillTip: vi.fn(),
+  deleteBill: vi.fn(),
+  addItem: vi.fn(),
+  updateItem: vi.fn(),
+  deleteItem: vi.fn(),
+  addParticipant: vi.fn(),
+  deleteParticipant: vi.fn(),
+  setAssignees: vi.fn(),
+}));
+vi.mock('@/actions/bill', () => actions);
+vi.mock('@/actions/item', () => actions);
+vi.mock('@/actions/participant', () => actions);
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
+// Its own bill for each test: what one leaves unsaved is kept for when it is opened again
+let bill: Bill;
+
+beforeEach(() => {
+  bill = { bill_id: crypto.randomUUID(), code: 'x7Kq9mP2wR4t', name: 'Cumple', tip_percentage: 10 } as Bill;
+  vi.stubGlobal('scrollTo', vi.fn());
+  router.refresh.mockReset();
+  for (const action of Object.values(actions)) {
+    action.mockReset().mockResolvedValue({ ok: true, data: null });
+  }
+});
+
+const people = ['Ana', 'Benja'].map((name) => ({ participant_id: name.toLowerCase(), name, bill_id: 'b1', created_at: '' }));
+const schop: ViewItem = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: [] };
+
+const edit = (items: ViewItem[] = [], participants = people) =>
+  render(<BillEditor bill={bill} items={items} participants={participants} t={es} />);
+const focused = () => document.activeElement as HTMLInputElement;
+/** Types in the field in use, as a keyboard does. */
+const type = (text: string) => { fireEvent.change(focused(), { target: { value: text } }); };
+const enter = (options = {}) => { fireEvent.keyDown(focused(), { key: 'Enter', ...options }); };
+const participantField = () => screen.getByLabelText('Participantes');
+/** The fields with a label, in order: the last one is the row for the next item. */
+const last = (label: string) => screen.getAllByLabelText(label).at(-1)!;
+
+it('goes with Enter from the participants to the items and to the tip, and back with Shift', () => {
+  edit([schop], []);
+  participantField().focus();
+  type('Ana');
+  enter();
+  expect(participantField()).toHaveFocus();
+  expect(participantField()).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Quitar a Ana' })).toBeInTheDocument();
+
+  enter();
+  expect(focused()).toHaveValue('Schop');
+  enter();
+  expect(focused()).toHaveValue('3500');
+  enter();
+  expect(focused()).toBe(last('Ítem'));
+  type('Papas');
+  enter();
+  type('6000');
+  enter();
+  expect(focused()).toBe(last('Ítem'));
+  expect(focused()).toHaveValue('');
+  enter({ shiftKey: true });
+  expect(focused()).toHaveValue('6000');
+  enter();
+  enter();
+  expect(focused()).toBe(screen.getByLabelText('Propina'));
+  enter();
+  expect(document.body).toHaveFocus();
+});
+
+it('does the same with the bar over the keyboard, without taking the focus', () => {
+  edit([schop]);
+  screen.getByDisplayValue('Schop').focus();
+  const bar = within(screen.getByRole('toolbar', { hidden: true }));
+  const next = bar.getByRole('button', { name: 'Siguiente', hidden: true });
+  // False: somebody prevented what a press does, which is to take the focus
+  expect(fireEvent.mouseDown(next)).toBe(false);
+  fireEvent.click(next);
+  expect(focused()).toHaveValue('3500');
+  fireEvent.click(bar.getByRole('button', { name: 'Anterior', hidden: true }));
+  expect(focused()).toHaveValue('Schop');
+});
+
+it('never waits for the server to go on, and shows a failed save on its own field', async () => {
+  let answer: (result: unknown) => void = () => undefined;
+  actions.updateItem.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  edit([schop]);
+  screen.getByDisplayValue('3.500').focus();
+  type('4000');
+  enter();
+  expect(focused()).toBe(last('Ítem'));
+  type('Papas');
+
+  await act(async () => { answer({ ok: false, error: 'unexpected' }); await Promise.resolve(); });
+  const price = await screen.findByDisplayValue('4.000');
+  await waitFor(() => { expect(price).toBeInvalid(); });
+  expect(price).toHaveAccessibleDescription(es.errors.notSaved);
+  expect(screen.getByDisplayValue('Schop')).toBeValid();
+  expect(focused()).toHaveValue('Papas');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+  await waitFor(() => { expect(price).toBeValid(); });
+  expect(actions.updateItem).toHaveBeenLastCalledWith('schop', { price: 4000 });
+});
+
+it('takes only digits, and groups them once the field is left', () => {
+  edit([schop]);
+  const price = screen.getByDisplayValue('3.500');
+  expect(price).toHaveAttribute('inputmode', 'numeric');
+  act(() => { price.focus(); });
+  expect(price).toHaveValue('3500');
+  type('$4.500');
+  expect(price).toHaveValue('4500');
+  enter();
+  expect(price).toHaveValue('4.500');
+});
+
+it('says what a new item lacks and keeps what was typed', () => {
+  edit();
+  last('Ítem').focus();
+  type('Papas');
+  enter();
+  enter();
+  expect(focused()).toBe(last('Precio'));
+  expect(focused()).toHaveAccessibleDescription(es.errors.emptyPrice);
+  expect(last('Ítem')).toHaveValue('Papas');
+  expect(actions.addItem).not.toHaveBeenCalled();
+});
+
+it('adds the item when its row is left with a tap or with Tab', async () => {
+  edit();
+  last('Ítem').focus();
+  type('Papas');
+  enter();
+  type('6000');
+  act(() => { focused().blur(); });
+  expect(screen.getByDisplayValue('Papas')).toBeInTheDocument();
+
+  last('Ítem').focus();
+  type('Agua');
+  enter();
+  type('1000');
+  fireEvent.keyDown(focused(), { key: 'Tab' });
+  expect(focused()).toBe(last('Ítem'));
+  await waitFor(() => { expect(actions.addItem).toHaveBeenCalledTimes(2); });
+});
+
+it('keeps a wrong text in its field and saves nothing', () => {
+  edit([schop]);
+  const name = screen.getByDisplayValue('Schop');
+  name.focus();
+  type(' ');
+  enter();
+  expect(name).toBeInvalid();
+  expect(name).toHaveAccessibleDescription(es.errors.emptyItemName);
+  expect(actions.updateItem).not.toHaveBeenCalled();
+
+  screen.getByLabelText('Propina').focus();
+  type('150');
+  enter();
+  expect(screen.getByLabelText('Propina')).toHaveAccessibleDescription(es.errors.invalidTip);
+  expect(actions.updateBillTip).not.toHaveBeenCalled();
+});
+
+it('changes the quantity and deletes from under the item, and says when a repeated item was counted', () => {
+  edit([schop]);
+  fireEvent.click(screen.getByRole('button', { name: 'Cantidad: 1. Cambiar o borrar Schop' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Aumentar la cantidad' }));
+  expect(screen.getByLabelText('Cant.')).toHaveValue('2');
+  last('Ítem').focus();
+  type('schop');
+  enter();
+  type('3500');
+  enter();
+  expect(screen.getByRole('status')).toHaveTextContent('Schop ya estaba: ahora son 3.');
+  fireEvent.click(screen.getByRole('button', { name: 'Borrar ítem' }));
+  expect(screen.queryByDisplayValue('Schop')).not.toBeInTheDocument();
+});
+
+it('assigns with one tap per participant, and warns until every item has somebody', async () => {
+  edit([schop]);
+  expect(screen.getByText('1 ítem sin asignar. Los totales están incompletos.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
+  const picker = within(screen.getByRole('group', { name: 'Schop' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Ana' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
+  expect(picker.getByRole('button', { name: 'Ana', pressed: true })).toBeInTheDocument();
+  expect(screen.getByText('Entre 2')).toBeInTheDocument();
+  expect(screen.queryByText(/sin asignar/i)).not.toBeInTheDocument();
+  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja']); });
+  expect(screen.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument();
+});
+
+it('leads to the participants when there is nobody to assign to', () => {
+  edit([schop], []);
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar participantes' }));
+  expect(participantField()).toHaveFocus();
+});
+
+it('refuses a participant whose name is taken and keeps it in the field', () => {
+  edit();
+  participantField().focus();
+  type('Ana');
+  enter();
+  expect(participantField()).toHaveValue('Ana');
+  expect(participantField()).toHaveAccessibleDescription(es.errors.participantExists);
+});
+
+it('renames the bill, and Escape leaves it as it was', async () => {
+  edit();
+  fireEvent.click(screen.getByRole('button', { name: 'Cumple' }));
+  expect(screen.getByLabelText('Nombre de la cuenta')).toHaveFocus();
+  type('Otro');
+  fireEvent.keyDown(focused(), { key: 'Escape' });
+  fireEvent.click(screen.getByRole('button', { name: 'Cumple' }));
+  type('Asado');
+  enter();
+  expect(participantField()).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Asado' })).toBeInTheDocument();
+  await waitFor(() => { expect(actions.updateBillName).toHaveBeenCalledWith(bill.bill_id, 'Asado'); });
+  expect(actions.updateBillName).toHaveBeenCalledTimes(1);
+});
+
+it('still has what could not be saved after leaving and coming back', async () => {
+  const { unmount } = edit([schop]);
+  actions.updateItem.mockRejectedValueOnce(new Error('Failed to fetch'));
+  screen.getByDisplayValue('Schop').focus();
+  type('Schop grande');
+  enter();
+  unmount();
+  await waitFor(() => { expect(router.refresh).toHaveBeenCalled(); });
+
+  edit([schop]);
+  const name = screen.getByDisplayValue('Schop grande');
+  expect(name).toBeInvalid();
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+  await waitFor(() => { expect(actions.updateItem).toHaveBeenCalledTimes(2); });
+  expect(name).toBeValid();
+});
+
+it('reads the page again when it is left after a change, once everything is saved', async () => {
+  const { unmount } = edit([schop]);
+  screen.getByDisplayValue('Schop').focus();
+  type('Schop grande');
+  enter();
+  unmount();
+  await waitFor(() => { expect(router.refresh).toHaveBeenCalled(); });
+  expect(actions.updateItem).toHaveBeenCalledWith('schop', { name: 'Schop grande' });
+});

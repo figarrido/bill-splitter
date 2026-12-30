@@ -9,9 +9,10 @@ import { type Dictionary } from '@/dictionaries/es';
 interface CopyButtonProps {
   code: string;
   t: Dictionary['copyLink'];
+  variant?: 'primary' | 'secondary';
 }
 
-export default function CopyButton({ code, t }: CopyButtonProps) {
+export default function CopyButton({ code, t, variant = 'secondary' }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -29,7 +30,7 @@ export default function CopyButton({ code, t }: CopyButtonProps) {
   }
 
   return (
-    <Button variant="secondary" onClick={() => void handleCopy()}>
+    <Button variant={variant} onClick={() => void handleCopy()}>
       {copied ? <Check aria-hidden size={20} /> : <Copy aria-hidden size={20} />}
       {copied ? t.copied : t.copy}
     </Button>

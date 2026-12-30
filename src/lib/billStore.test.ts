@@ -1,0 +1,196 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import { createBillStore } from './billStore';
+
+const actions = vi.hoisted(() => ({
+  updateBillName: vi.fn(),
+  updateBillTip: vi.fn(),
+  addItem: vi.fn(),
+  updateItem: vi.fn(),
+  deleteItem: vi.fn(),
+  addParticipant: vi.fn(),
+  deleteParticipant: vi.fn(),
+  setAssignees: vi.fn(),
+}));
+vi.mock('@/actions/bill', () => actions);
+vi.mock('@/actions/item', () => actions);
+vi.mock('@/actions/participant', () => actions);
+
+const ok = { ok: true, data: null };
+const failure = { ok: false, error: 'unexpected' };
+const ana = { participant_id: 'ana', name: 'Ana' };
+const schop = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: ['ana'] };
+
+/** An action that answers only when told to. */
+function slow(action: ReturnType<typeof vi.fn>) {
+  let answer: (result: unknown) => void = () => undefined;
+  action.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  return (result: unknown = ok) => { answer(result); };
+}
+const store = () => createBillStore('b1', { name: 'Cumple', tip_percentage: 10, participants: [ana], items: [schop] });
+
+beforeEach(() => {
+  for (const action of Object.values(actions)) {
+    action.mockReset().mockResolvedValue(ok);
+  }
+});
+
+it('shows a new item at once, and saves what was done to it before the server answered, in order', async () => {
+  const bill = store();
+  const answer = slow(actions.addItem);
+  const id = bill.addItem('Pisco sour', 5000);
+  expect(bill.getState().items.at(-1)).toEqual({ item_id: id, name: 'Pisco sour', price: 5000, quantity: 1, assignee_ids: [] });
+
+  await vi.waitFor(() => { expect(actions.addItem).toHaveBeenCalledWith('b1', 'Pisco sour', 5000, id); });
+  bill.editItem(id, { name: 'Pisco sour catedral' });
+  bill.toggleAssignee(id, 'ana');
+  expect(actions.updateItem).not.toHaveBeenCalled();
+  expect(actions.setAssignees).not.toHaveBeenCalled();
+
+  answer();
+  await bill.settled();
+  expect(actions.updateItem.mock.calls).toEqual([[id, { name: 'Pisco sour catedral' }]]);
+  expect(actions.setAssignees.mock.calls).toEqual([[id, ['ana']]]);
+  expect(bill.getState().errors).toEqual({});
+});
+
+it('sends two quick edits of one field one after the other, and the last one stays', async () => {
+  const bill = store();
+  const answer = slow(actions.updateItem);
+  bill.editItem('schop', { price: 4000 });
+  await vi.waitFor(() => { expect(actions.updateItem).toHaveBeenCalledTimes(1); });
+  bill.editItem('schop', { price: 4500 });
+  expect(actions.updateItem).toHaveBeenCalledTimes(1);
+  answer();
+  await bill.settled();
+  expect(actions.updateItem.mock.calls).toEqual([['schop', { price: 4000 }], ['schop', { price: 4500 }]]);
+  expect(bill.getState().items[0].price).toBe(4500);
+});
+
+it('sends nothing when nothing changed', async () => {
+  const bill = store();
+  bill.editItem('schop', { name: 'Schop' });
+  await bill.settled();
+  expect(actions.updateItem).not.toHaveBeenCalled();
+});
+
+it('marks only the field that was not saved, keeps what was typed, and saves it on retry', async () => {
+  const bill = store();
+  actions.updateItem.mockResolvedValueOnce(failure);
+  bill.editItem('schop', { price: 4500 });
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({ 'schop.price': 'notSaved' });
+  expect(bill.getState().items[0].price).toBe(4500);
+  expect(bill.hasUnsaved()).toBe(true);
+
+  bill.retry();
+  await bill.settled();
+  expect(actions.updateItem).toHaveBeenLastCalledWith('schop', { price: 4500 });
+  expect(bill.getState().errors).toEqual({});
+  expect(bill.hasUnsaved()).toBe(false);
+});
+
+it('sends the old value again when a save that failed may have arrived', async () => {
+  const bill = store();
+  actions.updateItem.mockRejectedValueOnce(new Error('Failed to fetch'));
+  bill.editItem('schop', { price: 4500 });
+  await bill.settled();
+  bill.editItem('schop', { price: 3500 });
+  await bill.settled();
+  expect(actions.updateItem).toHaveBeenLastCalledWith('schop', { price: 3500 });
+});
+
+it('keeps an item that could not be added, and adds it with its later changes', async () => {
+  const bill = store();
+  actions.addItem.mockRejectedValueOnce(new Error('Failed to fetch'));
+  const id = bill.addItem('Papas', 6000);
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({ [`${id}.name`]: 'notSaved' });
+
+  bill.editItem(id, { quantity: 2 });
+  await bill.settled();
+  expect(actions.addItem).toHaveBeenLastCalledWith('b1', 'Papas', 6000, id);
+  expect(actions.updateItem).toHaveBeenLastCalledWith(id, { quantity: 2 });
+  expect(bill.getState().errors).toEqual({});
+});
+
+it('raises the quantity when the same name and price are typed again, saved or not', async () => {
+  const bill = store();
+  expect(bill.addItem(' schop ', 3500)).toBe('schop');
+  expect(bill.getState().items).toEqual([{ ...schop, quantity: 2 }]);
+  const id = bill.addItem('Agua', 1000);
+  expect(bill.addItem('agua', 1000)).toBe(id);
+  expect(bill.addItem('Agua', 1500)).not.toBe(id);
+  await bill.settled();
+  expect(actions.updateItem).toHaveBeenCalledWith('schop', { quantity: 2 });
+  expect(actions.updateItem).toHaveBeenCalledWith(id, { quantity: 2 });
+});
+
+it('takes a deleted item away at once, never adds it if it had not been sent, and brings it back if it stays', async () => {
+  const bill = store();
+  const id = bill.addItem('Agua', 1000);
+  bill.deleteItem(id);
+  await bill.settled();
+  expect(actions.addItem).not.toHaveBeenCalled();
+  expect(actions.deleteItem).not.toHaveBeenCalled();
+
+  actions.deleteItem.mockResolvedValueOnce(failure);
+  bill.deleteItem('schop');
+  expect(bill.getState().items).toEqual([]);
+  await bill.settled();
+  expect(bill.getState().items).toEqual([schop]);
+  expect(bill.getState().errors).toEqual({ 'schop.name': 'notDeleted' });
+});
+
+it('forgets the error of an item deleted while its save was failing', async () => {
+  const bill = store();
+  const answer = slow(actions.addItem);
+  const id = bill.addItem('Agua', 1000);
+  await vi.waitFor(() => { expect(actions.addItem).toHaveBeenCalled(); });
+  bill.deleteItem(id);
+  answer(failure);
+  await bill.settled();
+  // It may have arrived
+  expect(actions.deleteItem).toHaveBeenCalledWith(id);
+  expect(bill.hasUnsaved()).toBe(false);
+});
+
+it('assigns a participant the server has not saved yet', async () => {
+  const bill = store();
+  expect(bill.addParticipant('Benja')).toBeUndefined();
+  const { participant_id: benja } = bill.getState().participants[1];
+  bill.toggleAssignee('schop', benja);
+  await bill.settled();
+  expect(actions.addParticipant).toHaveBeenCalledWith('b1', 'Benja', benja);
+  expect(actions.setAssignees).toHaveBeenCalledWith('schop', ['ana', benja]);
+  expect(actions.addParticipant.mock.invocationCallOrder[0]).toBeLessThan(actions.setAssignees.mock.invocationCallOrder[0]);
+});
+
+it('refuses a participant whose name is taken, without asking the server', () => {
+  const bill = store();
+  expect(bill.addParticipant('Ana')).toBe('participantExists');
+  expect(bill.getState().participants).toEqual([ana]);
+});
+
+it('brings back a participant that could not be removed, with what they had', async () => {
+  const bill = store();
+  actions.deleteParticipant.mockResolvedValueOnce(failure);
+  bill.removeParticipant('ana');
+  expect(bill.getState().items[0].assignee_ids).toEqual([]);
+  await bill.settled();
+  expect(bill.getState().participants).toEqual([ana]);
+  expect(bill.getState().items[0].assignee_ids).toEqual(['ana']);
+  expect(bill.getState().errors).toEqual({ 'ana.name': 'notDeleted' });
+});
+
+it('saves the name and the tip apart: one can fail alone', async () => {
+  const bill = store();
+  actions.updateBillTip.mockResolvedValueOnce(failure);
+  bill.editBill({ tip_percentage: 15 });
+  bill.editBill({ name: 'Cumple de la Javi' });
+  await bill.settled();
+  expect(actions.updateBillName).toHaveBeenCalledWith('b1', 'Cumple de la Javi');
+  // The second change sent the tip again
+  expect(actions.updateBillTip).toHaveBeenCalledTimes(2);
+  expect(bill.getState().errors).toEqual({});
+});

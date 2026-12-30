@@ -1,129 +1,109 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { addParticipant, deleteParticipant } from '@/actions/participant';
+import FieldError from '@/components/FieldError';
 import Button from '@/components/ui/button';
 import Input from '@/components/ui/input';
-import { ErrorMessage } from '@/components/ui/message';
+import { type Dictionary } from '@/dictionaries/es';
+import { type BillState, type BillStore } from '@/lib/billStore';
+import { leaves, moveOnEnter } from '@/lib/fields';
+import { cn } from '@/lib/utils';
+import { type ErrorCode } from '@/types/index';
 import { fill } from '@/utils/text';
 
-import type { Dictionary } from '@/dictionaries/es';
-import type { ErrorCode, Participant } from '@/types/index';
-
 interface ParticipantsSectionProps {
-  billId: string;
-  participants: Participant[];
+  bill: BillState;
+  store: BillStore;
   t: Dictionary;
-  onAdd: (participant: Participant) => void;
-  onRemove: (participantId: string) => void;
 }
 
-export default function ParticipantsSection({ billId, participants, t, onAdd, onRemove }: ParticipantsSectionProps) {
-  const [nameInput, setNameInput] = useState('');
+export default function ParticipantsSection({ bill, store, t }: ParticipantsSectionProps) {
+  const [name, setName] = useState('');
   const [error, setError] = useState<ErrorCode>();
-  const [adding, setAdding] = useState(false);
-  const [removingId, setRemovingId] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  async function handleAdd() {
-    const trimmedName = nameInput.trim();
-    if (!trimmedName) {
-      setError('emptyParticipantName');
-      return;
-    }
-
-    setAdding(true);
-    setError(undefined);
-
-    try {
-      const result = await addParticipant(billId, trimmedName);
-      if (result.ok) {
-        onAdd(result.data);
-        setNameInput('');
-        setError(undefined);
-      } else {
-        setError(result.error);
-      }
-    } finally {
-      setAdding(false);
+  function add() {
+    const problem = name.trim() ? store.addParticipant(name) : 'emptyParticipantName';
+    setError(problem);
+    if (!problem) {
+      setName('');
     }
   }
-
-  async function handleRemove(participantId: string) {
-    setRemovingId(participantId);
-    setError(undefined);
-    try {
-      const result = await deleteParticipant(participantId);
-      if (result.ok) {
-        onRemove(participantId);
-      } else {
-        setError(result.error);
-      }
-    } finally {
-      setRemovingId(null);
-    }
+  function addAndStay() {
+    add();
+    inputRef.current?.focus();
   }
 
   return (
     <section>
-      <h2 className="type-heading mb-3">{t.participants.title}</h2>
+      <h2 className="type-heading mb-3">
+        <label htmlFor="participant-name">{t.participants.title}</label>
+      </h2>
 
-      {/* Pill list — only shown when participants.length > 0 */}
-      {participants.length > 0 ? (
-        <div className="flex flex-wrap gap-2 mb-3">
-          {participants.map((participant) => (
-            <span
-              key={participant.participant_id}
-              className="type-label flex min-h-12 max-w-full items-center rounded-full border border-input bg-card pl-4"
-            >
-              <span className="min-w-0 py-1 wrap-anywhere">{participant.name}</span>
-              <Button
-                aria-label={fill(t.participants.remove, { name: participant.name })}
-                className="rounded-full"
-                disabled={removingId === participant.participant_id}
-                variant="icon"
-                onClick={() => void handleRemove(participant.participant_id)}
-              >
-                <X aria-hidden size={20} />
-              </Button>
-            </span>
-          ))}
-        </div>
+      {bill.participants.length > 0 ? (
+        <ul className="mb-2 flex flex-wrap gap-2">
+          {bill.participants.map(({ participant_id: id, name: added }) => {
+            const saveError = bill.errors[`${id}.name`];
+            return (
+              <li key={id} className="max-w-full">
+                <span className={cn('type-label flex min-h-12 w-fit max-w-full items-center rounded-full border border-input bg-card pl-4', saveError && 'border-2 border-destructive')}>
+                  <span className="min-w-0 py-1 wrap-anywhere">{added}</span>
+                  <Button
+                    aria-label={fill(t.participants.remove, { name: added })}
+                    className="rounded-full"
+                    variant="icon"
+                    onClick={() => { store.removeParticipant(id); }}
+                  >
+                    <X aria-hidden size={20} />
+                  </Button>
+                </span>
+                <FieldError error={saveError} t={t} onRetry={store.retry} />
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
 
-      {/* Add form */}
       <div className="flex gap-2">
         <Input
+          ref={inputRef}
+          aria-describedby={error ? 'participant-name-error' : undefined}
           aria-invalid={error !== undefined}
-          aria-label={t.participants.namePlaceholder}
+          autoCapitalize="words"
+          autoComplete="off"
+          autoCorrect="off"
           className="flex-1"
-          disabled={adding}
+          enterKeyHint="next"
+          id="participant-name"
           placeholder={t.participants.namePlaceholder}
           type="text"
-          value={nameInput}
+          value={name}
+          onBlur={(e) => {
+            if (name.trim() && leaves(e.currentTarget, e)) {
+              add();
+            }
+          }}
           onChange={(e) => {
-            setNameInput(e.target.value);
+            setName(e.target.value);
             setError(undefined);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.shiftKey && name.trim()) {
               e.preventDefault();
-              void handleAdd();
+              addAndStay();
+            } else {
+              moveOnEnter(e);
             }
           }}
         />
-        <Button
-          loading={adding}
-          variant="secondary"
-          onClick={() => void handleAdd()}
-        >
-          {adding ? t.participants.adding : t.participants.add}
+        {/* The field keeps the focus, and with it the keyboard */}
+        <Button variant="secondary" onClick={addAndStay} onMouseDown={(e) => { e.preventDefault(); }}>
+          {t.participants.add}
         </Button>
       </div>
-
-      {/* Inline error */}
-      {error ? <ErrorMessage className="mt-2">{t.errors[error]}</ErrorMessage> : null}
+      <FieldError error={error} id="participant-name-error" t={t} onRetry={store.retry} />
     </section>
   );
 }

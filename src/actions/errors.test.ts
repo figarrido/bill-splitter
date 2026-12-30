@@ -5,7 +5,7 @@ import { addParticipant } from './participant';
 
 const { answer } = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock('@/lib/supabase', () => {
-  const query = { insert: () => query, select: () => query, eq: () => query, single: answer };
+  const query = { insert: () => query, upsert: () => query, select: () => query, eq: () => query, single: answer };
   return { sessionClient: () => Promise.resolve({ from: () => query }), userId: () => Promise.resolve('ana') };
 });
 const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -26,7 +26,7 @@ it('does the same when the database does not answer', async () => {
 
 it('says which mistake a person can fix', async () => {
   answer.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key value' } });
-  expect(await addParticipant('b1', 'Ana')).toEqual({ ok: false, error: 'participantExists' });
+  expect(await addParticipant('b1', 'Ana', 'p1')).toEqual({ ok: false, error: 'participantExists' });
   answer.mockResolvedValue({ data: null, error: { code: 'PGRST116', message: '0 rows' } });
   expect(await getBillByCode('c1')).toEqual({ ok: false, error: 'billNotFound' });
   expect(log).not.toHaveBeenCalled();
