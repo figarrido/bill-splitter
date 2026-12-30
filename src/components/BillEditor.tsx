@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
@@ -13,6 +12,7 @@ import BillTotals from '@/components/BillTotals';
 import CopyButton from '@/components/CopyButton';
 import FieldBar from '@/components/FieldBar';
 import ItemList from '@/components/ItemList';
+import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
 import ParticipantsSection from '@/components/ParticipantsSection';
 import TotalBar from '@/components/TotalBar';
@@ -84,14 +84,14 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
   return (
     <PageShell className="max-w-edit pt-2 pb-32 [&_:is(a,button,input,textarea)]:scroll-mb-28">
       <div className="flex items-center justify-between gap-4">
-        <Link className={buttonVariants({ variant: 'link' })} href="/">
+        <PageLink className={buttonVariants({ variant: 'link' })} href="/">
           <ArrowLeft aria-hidden size={20} />
           {t.editor.home}
-        </Link>
+        </PageLink>
         <div className="flex items-center gap-2">
-          <Link className={buttonVariants({ variant: 'link' })} href={`/b/${code}`}>
+          <PageLink className={buttonVariants({ variant: 'link' })} href={`/b/${code}`}>
             {t.editor.summary}
-          </Link>
+          </PageLink>
           <BillMenu billId={billId} t={t} />
         </div>
       </div>

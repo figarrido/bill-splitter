@@ -1,0 +1,146 @@
+/*
+ * The foam of DESIGN.md's "Loading". Only transform and opacity move, so the phone draws it without the main thread.
+ * An SVG inside a url() can't read a variable: %23fffaf4 is `card` and %23fddbe0 is `accent`.
+ */
+.foam {
+  --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+  --edge-pink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fddbe0' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+  --edge-under: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' transform='matrix(1 0 0 -1 0 18)' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+}
+
+/* A block of the page to come. A band of foam rises through it, the lower blocks first, and nudges it as it passes. */
+.foam-block {
+  position: relative;
+  overflow: hidden;
+  background: var(--muted);
+  animation: foam-nudge 2.6s ease-in-out var(--d) infinite;
+}
+.foam-block::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: max(70%, 16px);
+  background:
+    var(--edge) 0 0 / 72px 9px repeat-x,
+    var(--edge-under) 20px 100% / 72px 9px repeat-x,
+    linear-gradient(var(--card), var(--card)) 0 8px / 100% calc(100% - 16px) no-repeat;
+  opacity: 0.85;
+  animation: foam-band 2.6s cubic-bezier(0.45, 0.05, 0.4, 1) var(--d) infinite;
+}
+@keyframes foam-band {
+  0%, 12% { transform: none; }
+  88%, 100% { transform: translateY(calc(-100% - var(--h))); }
+}
+@keyframes foam-nudge {
+  0%, 30%, 100% { transform: none; }
+  48% { transform: translateY(-3px); }
+  66% { transform: translateY(1px); }
+}
+
+/* A bubble rises the whole height of its box, sways, and pops at the top. Its box is as tall, so a percentage is enough. */
+.foam-rise {
+  position: absolute;
+  inset: 0 auto;
+  width: 0;
+  animation: foam-rise var(--t) linear var(--d) infinite;
+}
+.foam-rise i {
+  position: absolute;
+  bottom: 0;
+  width: var(--w);
+  height: var(--w);
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, var(--card) 18%, var(--c, var(--card)) 20%);
+  animation: foam-sway var(--s) ease-in-out infinite alternate;
+}
+@keyframes foam-rise {
+  0% { transform: translateY(8%); opacity: 0; }
+  8%, 90% { opacity: 1; }
+  97% { transform: translateY(-97%); opacity: 1; }
+  100% { transform: translateY(-100%) scale(1.5); opacity: 0; }
+}
+@keyframes foam-sway {
+  from { transform: translateX(calc(var(--a) * -1)); }
+  to { transform: translateX(var(--a)); }
+}
+
+/* Two layers of foam on top of a card, each at its own speed. */
+.foam-crown {
+  position: absolute;
+  inset: -16px -12px auto;
+  height: 30px;
+  transform-origin: bottom;
+  pointer-events: none;
+}
+.foam-crown i {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0 12px 12px;
+  background:
+    var(--edge) 0 0 / 88px 24px repeat-x,
+    linear-gradient(var(--card), var(--card)) 0 23px / 100% 8px no-repeat;
+  animation: foam-bob 1.6s ease-in-out -0.6s infinite alternate;
+}
+.foam-crown i:first-child {
+  top: -7px;
+  background: var(--edge-pink) -30px 0 / 120px 24px repeat-x;
+  animation-duration: 2.3s;
+}
+@keyframes foam-bob {
+  from { transform: translate(-9px, 3px) scaleY(0.88); }
+  to { transform: translate(9px, -3px) scaleY(1.12); }
+}
+
+/* The glass fills with beer, and the foam rises on top. */
+.foam-beer {
+  animation: foam-pour 2.8s cubic-bezier(0.3, 0.1, 0.3, 1) infinite;
+}
+@keyframes foam-pour {
+  0%, 100% { transform: translateY(100%); }
+  70%, 86% { transform: none; }
+}
+.foam-beer circle {
+  animation: foam-fizz 1.4s linear var(--d) infinite;
+}
+@keyframes foam-fizz {
+  0% { transform: none; opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-34px); opacity: 0; }
+}
+
+/* Over the page it covers: it comes in soft, and when the next page is there its blocks fade and the foam settles. */
+.foam-cover {
+  animation: foam-fade 0.15s ease-out reverse both;
+}
+.foam-leaving {
+  pointer-events: none;
+}
+.foam-leaving :is(.foam-paper, .foam-block, .foam-rise) {
+  animation: foam-fade 0.3s ease-out both;
+}
+.foam-leaving .foam-crown {
+  animation: foam-settle 0.5s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+@keyframes foam-fade {
+  to { opacity: 0; }
+}
+@keyframes foam-settle {
+  from { transform: scaleY(1.4); }
+  to { transform: scaleY(0); opacity: 0; }
+}
+
+[data-hidden] .foam * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foam *,
+  .foam ::after {
+    animation: none !important;
+  }
+  .foam-rise,
+  .foam-block::after,
+  .foam-leaving {
+    display: none;
+  }
+}

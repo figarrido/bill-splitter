@@ -3,9 +3,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import Home from './page';
 
-const { accept, getMyBills, signIn, userId } = vi.hoisted(() => ({ accept: vi.fn(), getMyBills: vi.fn(), signIn: vi.fn(), userId: vi.fn() }));
+const { accept, getMyBills, refresh, signIn, userId } = vi.hoisted(() => ({ accept: vi.fn(), getMyBills: vi.fn(), refresh: vi.fn(), signIn: vi.fn(), userId: vi.fn() }));
 vi.mock('next/headers', () => ({ cookies: () => Promise.resolve(new Map()), headers: () => Promise.resolve({ get: accept }) }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 vi.mock('@/actions/bill', () => ({ createBill: vi.fn(), getMyBills }));
 vi.mock('@/lib/supabase', () => ({ sessionClient: () => Promise.resolve({}), userId }));
 vi.mock('@/lib/signIn', () => ({ signIn }));
@@ -47,6 +47,18 @@ it('says so when the bills could not be read, and still offers a new one', async
   expect(screen.getByRole('alert')).toHaveTextContent("No pudimos cargar tus cuentas");
   expect(screen.queryByText('Aquí van a quedar tus cuentas')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
+  screen.getByRole('button', { name: 'Reintentar' }).click();
+  expect(refresh).toHaveBeenCalled();
+});
+
+it('shows the rest of the page and a skeleton of the list while the bills take long', async () => {
+  userId.mockResolvedValue('ana');
+  getMyBills.mockReturnValue(new Promise(() => { /* never */ }));
+
+  render(await Home());
+
+  expect(screen.getByRole('button', { name: 'Dividir una cuenta' })).toBeInTheDocument();
+  expect(screen.getByText('Cargando')).toBeInTheDocument();
 });
 
 it('reads in English for a browser that asks for it, and names each language in its own', async () => {

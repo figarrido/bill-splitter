@@ -1,5 +1,6 @@
 import { DynaPuff, Nunito } from "next/font/google";
 
+import Loading from "@/components/Loading";
 import { getDictionary } from "@/lib/language";
 import { siteMetadata } from "@/lib/linkPreview";
 
@@ -22,11 +23,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { lang } = await getDictionary();
+  const { lang, loading } = await getDictionary();
 
   return (
     <html className={`${dynaPuff.variable} ${nunito.variable}`} lang={lang}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <Loading t={loading}>{children}</Loading>
+      </body>
     </html>
   );
 }

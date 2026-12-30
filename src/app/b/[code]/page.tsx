@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import CopyButton from '@/components/CopyButton';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
 import { buttonVariants } from '@/components/ui/button';
 import { Warning } from '@/components/ui/message';
@@ -42,13 +42,13 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
             {wholeDiscount > 0 ? <p className="text-muted-foreground">{t.view.billDiscount}: −{formatCurrency(wholeDiscount, t.locale)}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link className={buttonVariants({ variant: 'link' })} href="/">
+            <PageLink className={buttonVariants({ variant: 'link' })} href="/">
               {t.view.home}
-            </Link>
+            </PageLink>
             {bill.is_organizer ? (
-              <Link className={buttonVariants({ variant: 'link' })} href={`/b/${code}/edit`}>
+              <PageLink className={buttonVariants({ variant: 'link' })} href={`/b/${code}/edit`}>
                 {t.view.edit}
-              </Link>
+              </PageLink>
             ) : null}
             <CopyButton code={code} t={t.copyLink} />
           </div>

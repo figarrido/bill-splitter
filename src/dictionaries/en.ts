@@ -4,11 +4,19 @@ const en: Dictionary = {
   lang: 'en',
   locale: 'en-US',
   language: 'Language',
+  loading: {
+    label: 'Loading',
+    moment: 'One moment…',
+    failed: "We couldn't load this page",
+    failedHint: 'It may be the connection. Try again.',
+    retry: 'Try again',
+    retrying: 'Loading…',
+  },
   home: {
     yourBills: 'Your bills',
     empty: 'Your bills will show up here',
     emptyHint: 'Start with the first one: name it and split it item by item.',
-    loadFailed: "We couldn't load your bills. Reload the page and try again.",
+    loadFailed: "We couldn't load your bills. It may be the connection.",
   },
   createBill: {
     name: 'Bill name',

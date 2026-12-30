@@ -5,11 +5,19 @@ const es = {
   /** For `Intl`. */
   locale: 'es-CL',
   language: 'Idioma',
+  loading: {
+    label: 'Cargando',
+    moment: 'Un momento…',
+    failed: 'No pudimos cargar esta página',
+    failedHint: 'Puede ser la conexión. Inténtalo de nuevo.',
+    retry: 'Reintentar',
+    retrying: 'Cargando…',
+  },
   home: {
     yourBills: 'Tus cuentas',
     empty: 'Aquí van a quedar tus cuentas',
     emptyHint: 'Parte con la primera: ponle un nombre y divídela ítem por ítem.',
-    loadFailed: 'No pudimos cargar tus cuentas. Recarga la página e inténtalo de nuevo.',
+    loadFailed: 'No pudimos cargar tus cuentas. Puede ser la conexión.',
   },
   createBill: {
     name: 'Nombre de la cuenta',
