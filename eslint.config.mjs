@@ -12,6 +12,9 @@ import tseslint from "typescript-eslint";
 const tsStrictRules = tseslint.configs.strictTypeChecked.slice(1);
 const tsStyleRules = tseslint.configs.stylisticTypeChecked.slice(1);
 
+// Tailwind's own palette, colors written by hand, text under 14px and dimming by opacity
+const OFF_SYSTEM = /-(slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d|-(white|black)\b|-\[(#|rgb|hsl|ok)|\btext-xs\b|\bopacity-/;
+
 const eslintConfig = defineConfig([
   // ── Next.js defaults ──────────────────────────────────────────────
   ...nextVitals,
@@ -164,6 +167,17 @@ const eslintConfig = defineConfig([
       "jsx-a11y/role-supports-aria-props": "error",
       "jsx-a11y/scope": "error",
       "jsx-a11y/tabindex-no-positive": "error",
+    },
+  },
+
+  // ── Design tokens ─────────────────────────────────────────────────
+  {
+    files: ["src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": ["error", ...["Literal[value=%]", "TemplateElement[value.raw=%]"].map((selector) => ({
+        selector: selector.replace("%", String(OFF_SYSTEM)),
+        message: "Not in DESIGN.md: use its colors (bg-card, text-muted-foreground…) and text styles (type-*), and no opacity.",
+      }))],
     },
   },
 
