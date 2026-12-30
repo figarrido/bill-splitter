@@ -40,6 +40,7 @@ export default function AssignList({ bill, store, t, onWrite }: AssignListProps)
             participants={bill.participants}
             t={t}
             onRetry={store.retry}
+            onSetUnits={(units) => { store.setUnits(item.item_id, units); }}
             onToggle={(participantId) => { store.toggleAssignee(item.item_id, participantId); }}
           />
         ))}

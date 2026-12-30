@@ -198,8 +198,33 @@ it('assigns with one tap per participant, and warns until every item has somebod
   expect(picker.getByRole('button', { name: 'Ana', pressed: true })).toBeInTheDocument();
   expect(screen.getByText('Entre 2')).toBeInTheDocument();
   expect(screen.queryByText(/sin asignar/i)).not.toBeInTheDocument();
-  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja']); });
+  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], {}); });
   expect(screen.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument();
+});
+
+it('says who had how many only when asked, and goes back to an even split', async () => {
+  edit([{ ...schop, quantity: 3 }]);
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
+  const picker = within(screen.getByRole('group', { name: 'Schop' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Ana' }));
+  expect(screen.queryByRole('button', { name: 'No fue parejo' })).not.toBeInTheDocument();
+  fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
+  expect(picker.queryByRole('button', { name: /más para/ })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'No fue parejo' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Uno más para Ana' }));
+  expect(picker.getByRole('group', { name: 'Ana: 2' })).toBeInTheDocument();
+  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], { ana: 2 }); });
+
+  // One less than one is none: a plain chip again
+  fireEvent.click(picker.getByRole('button', { name: 'Quitar a Benja' }));
+  expect(picker.getByRole('button', { name: 'Benja', pressed: false })).toBeInTheDocument();
+  fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
+  expect(picker.getByRole('group', { name: 'Benja: 1' })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Dividir parejo' }));
+  expect(picker.getByRole('button', { name: 'Ana', pressed: true })).toBeInTheDocument();
+  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], {}); });
 });
 
 it('leads to the participants when there is nobody to assign to', () => {
