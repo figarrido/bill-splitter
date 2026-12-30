@@ -251,7 +251,7 @@ with no outline; below 360px wide it loses its icon so both still fit. Then, onl
 **Edit screen.** Two moments, picked with two chips under the bill's name: "La cuenta" writes down what the paper says
 (participants, then items, then the tip), "Quién pidió qué" assigns it, with the participant picker under every item.
 - An item is one row: name, price and "×2", its quantity. Tapping the quantity opens what else an item has, under its row:
-  minus and plus, and deleting. What applies to the whole bill goes with the subtotal and the tip.
+  minus and plus, its discount, and deleting. Once it has a discount, a `small` line under the row says how much. What applies to the whole bill goes with the subtotal and the tip.
 - Its bottom bar holds the bill's total and the pink button for what comes next: "Repartir", then "Copiar link".
 - **Field bar.** On a touch screen, while a field is in use, an ink bar takes the bottom bar's place right above the keyboard:
   "Anterior" at the left and "Siguiente" at the right, 48px high, each half as wide as the screen. On the last field it says "Listo".
@@ -265,6 +265,7 @@ change to "Pagado". Nobody else sees the row, and the payer has none.
 
 **Inputs.** `card`, 1px `input` border, label above in `label`, never only a placeholder. Money: `input-money`,
 right-aligned, `inputMode="numeric"`, a fixed `$` at the left, whole pesos, grouped ("12.390") on leaving the field.
+A discount: the word at the left, then two chips, % and $, and the field with its unit inside; changing the unit keeps the number.
 Quantity and units: a number between two 48px buttons, minus and plus. An error goes under its field.
 
 **Warnings.** A `warning` box where the problem is, triangle first, in ink: "2 ítems sin asignar. Los totales están

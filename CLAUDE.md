@@ -105,6 +105,7 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 - **Bill**: has many Items
 - **Item**: belongs to a Bill, assigned to one or more Participants
 - **Participant**: belongs to a Bill
+- **Item discount**: `discount_percentage` or `discount_amount`, off the whole line; both null for none
 - **Units** (`item_participants.units`): how many of an item each assignee had. `set_item_participants` saves an item's assignees and units together, all or nothing. The app and `view_bill` carry `units` only for whoever had other than one
 
 A bill lives at `/b/<code>` and `/b/<code>/edit`; build every link from `code`. `/bills/<share_token>`, sent before, redirects there for good: never remove it or `share_token`.
