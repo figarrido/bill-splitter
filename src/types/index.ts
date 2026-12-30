@@ -1,4 +1,4 @@
-// Shared TypeScript types for the bill-splitter app
+// Shared TypeScript types for Splitner
 //
 // DB row types are derived from the auto-generated database.types.ts.
 // Regenerate with: pnpm gen-types

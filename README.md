@@ -1,4 +1,4 @@
-# Bill Splitter
+# Splitner
 
 Split a restaurant or bar bill **by item — fast.**
 
