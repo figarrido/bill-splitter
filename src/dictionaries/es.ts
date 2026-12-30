@@ -7,6 +7,8 @@ const es = {
   language: 'Idioma',
   home: {
     yourBills: 'Tus cuentas',
+    empty: 'Aquí van a quedar tus cuentas',
+    emptyHint: 'Parte con la primera: ponle un nombre y divídela ítem por ítem.',
     loadFailed: 'No pudimos cargar tus cuentas. Recarga la página e inténtalo de nuevo.',
   },
   createBill: {

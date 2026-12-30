@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
 import { createBill } from '@/actions/bill';
+import Button from '@/components/ui/button';
+import Input from '@/components/ui/input';
+import { ErrorMessage } from '@/components/ui/message';
 import { type Dictionary } from '@/dictionaries/es';
 import { signIn } from '@/lib/signIn';
 import { type ErrorCode } from '@/types/index';
@@ -51,16 +54,14 @@ export default function CreateBillForm({ signedIn, t, errors }: CreateBillFormPr
   }
 
   return (
-    <form noValidate className="space-y-3" onSubmit={handleSubmit}>
-      <div className="space-y-1">
-        <label
-          className="block text-sm font-medium text-zinc-700"
-          htmlFor="bill-name"
-        >
+    <form noValidate className="space-y-4" onSubmit={handleSubmit}>
+      <div className="space-y-2">
+        <label className="type-label block" htmlFor="bill-name">
           {t.name}
         </label>
-        <input
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-50"
+        <Input
+          aria-describedby={error ? 'bill-name-error' : undefined}
+          aria-invalid={error === 'emptyBillName'}
           disabled={loading}
           id="bill-name"
           placeholder={t.placeholder}
@@ -68,20 +69,14 @@ export default function CreateBillForm({ signedIn, t, errors }: CreateBillFormPr
           value={name}
           onChange={(e) => { setName(e.target.value); }}
         />
-        {error ? (
-          <p className="mt-1 text-sm text-red-600" role="alert">{errors[error]}</p>
-        ) : null}
+        {error ? <ErrorMessage id="bill-name-error">{errors[error]}</ErrorMessage> : null}
       </div>
       {/* The check comes after the button, so that Tab goes from one to the other */}
       <div>
-        <button
-          className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-          disabled={loading}
-          type="submit"
-        >
+        <Button className="w-full" loading={loading} type="submit">
           {loading ? t.creating : t.submit}
-        </button>
-        <p className="text-sm text-zinc-700 not-empty:my-3" role="status">
+        </Button>
+        <p className="not-empty:my-3" role="status">
           {waiting ? t.waiting : null}
         </p>
         <div ref={checkRef} />

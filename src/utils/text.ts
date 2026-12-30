@@ -7,3 +7,8 @@ export function fill(text: string, values: Record<string, string | number>): str
 export function plural(locale: string, count: number, forms: { one: string; other: string }): string {
   return fill(new Intl.PluralRules(locale).select(count) === 'one' ? forms.one : forms.other, { count });
 }
+
+/** The day it was in Chile, wherever this runs: the server's clock is hours ahead. */
+export function formatDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'America/Santiago' }).format(new Date(date));
+}

@@ -6,6 +6,8 @@ const en: Dictionary = {
   language: 'Language',
   home: {
     yourBills: 'Your bills',
+    empty: 'Your bills will show up here',
+    emptyHint: 'Start with the first one: name it and split it item by item.',
     loadFailed: "We couldn't load your bills. Reload the page and try again.",
   },
   createBill: {
