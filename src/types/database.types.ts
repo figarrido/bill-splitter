@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "bills": {
                   Row: {
-                    "bill_id": string,"created_at": string,"name": string,"organizer_id": string | null,"share_token": string,"tip_percentage": number
+                    "bill_id": string,"code": string,"created_at": string,"name": string,"organizer_id": string | null,"share_token": string,"tip_percentage": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id"?: string,"created_at"?: string,"name": string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
+                    "bill_id"?: string,"code"?: string,"created_at"?: string,"name": string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"name"?: string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
+                    "bill_id"?: string,"code"?: string,"created_at"?: string,"name"?: string,"organizer_id"?: string | null,"share_token"?: string,"tip_percentage"?: number
                   }
                   Relationships: [
                     
@@ -109,8 +109,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "view_bill":
+            "new_bill_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"view_bill":
 { Args: { "token": string }; Returns: Json
+                           },
+"view_bill_by_code":
+{ Args: { "bill_code": string }; Returns: Json
                            }
           }
           Enums: {
