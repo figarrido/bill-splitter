@@ -1,0 +1,38 @@
+/* PROTOTYPE, throwaway: foam loading, three versions (#37). Only transform and opacity move. */
+.foam { --bg:#feeee1; --ink:#0a231f; --card:#fffaf4; --muted:#f1dfd1; --muted-fg:#526560; --accent:#fddbe0; --primary:#f77d88; --pink-soft:#fea3b3; --amber:#fdb223; --input:#6e827d; --bar-muted:#d7c7ba;
+  --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+  --edge-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' transform='matrix(1 0 0 -1 0 18)' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3C/svg%3E");
+  --edge-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -3 120 21' preserveAspectRatio='none'%3E%3Cpath fill='%23fffaf4' d='M0 18V12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12V18Z'/%3E%3Cpath fill='none' stroke='%23b9a18d' stroke-width='2.2' d='M0 12C2 5 12 2 20 7 26-1 44-1 50 8 57 1 73 2 78 10 86 3 101 3 106 11 111 8 118 9 120 12'/%3E%3C/svg%3E");
+  background:var(--bg); color:var(--ink); min-height:100dvh; font-family:var(--f-sans); }
+.foam .sk { position:relative; overflow:hidden; background:var(--muted); border-radius:8px; }
+/* The rising foam: a band with a bubbly top edge. */
+.foam .sk::after { content:""; position:absolute; left:0; right:0; top:100%; height:max(70%,16px); background:var(--edge) 0 0/72px 9px repeat-x, var(--edge-down) 20px 100%/72px 9px repeat-x, linear-gradient(var(--card),var(--card)) 0 8px/100% calc(100% - 16px) no-repeat; animation:rise 2.6s cubic-bezier(.45,.05,.4,1) infinite; animation-delay:var(--d,0s); will-change:transform; }
+@keyframes rise { 0%,12% { transform:translateY(0) } 88%,100% { transform:translateY(calc(-100% - var(--h,48px))) } }
+.foam .on-card .sk::after { opacity:.85 }
+
+/* 2: the big blocks have a head of foam, and bubbles go up. */
+.v2 .head { position:relative; }
+.v2 .head::before { content:""; position:absolute; left:0; right:0; top:-9px; height:14px; background:var(--edge) 0 0/96px 14px repeat-x; animation:drift 5s ease-in-out infinite alternate; }
+@keyframes drift { from { transform:translateX(0) } to { transform:translateX(-10px) } }
+.foam .bubble { position:absolute; bottom:-14px; border-radius:50%; background:var(--card); box-shadow:inset 0 0 0 2px #d9c0ab; animation:up var(--t,4s) linear infinite; animation-delay:var(--d,0s); opacity:0; }
+@keyframes up { 0% { transform:translateY(0) scale(.6); opacity:0 } 15% { opacity:1 } 85% { opacity:1 } 100% { transform:translateY(-420px) scale(1.1); opacity:0 } }
+
+/* 3: the receipt fills with beer. */
+.foam .beer { position:absolute; left:0; right:0; bottom:0; height:100%; transform:translateY(100%); animation:fill 6s cubic-bezier(.1,.6,.3,1) forwards; }
+.foam .beer i { position:absolute; inset:6px 0 0; background:var(--amber); }
+.foam .beer b { position:absolute; left:-24px; right:-24px; top:-26px; height:44px; background:var(--edge-line) 0 0/110px 24px repeat-x, var(--edge-down) 30px 100%/96px 14px repeat-x, linear-gradient(var(--card),var(--card)) 0 23px/100% 9px no-repeat; animation:slosh 2.4s ease-in-out infinite alternate; }
+@keyframes fill { to { transform:translateY(14%) } }
+@keyframes slosh { from { transform:translateX(-14px) } to { transform:translateX(14px) } }
+.v3 .receipt .sk { background:#f6c96b; } .v3 .receipt .sk::after { display:none }
+
+/* The glass, for waits with no page shape. */
+.glass .liquid { transform:translateY(100%); animation:pour 2.8s cubic-bezier(.3,.1,.3,1) infinite; }
+@keyframes pour { 0% { transform:translateY(100%) } 70%,86% { transform:translateY(0) } 100% { transform:translateY(100%) } }
+.glass .fizz { opacity:0; animation:fizz 1.4s linear infinite; animation-delay:var(--d); }
+@keyframes fizz { 0% { transform:translateY(0); opacity:0 } 30% { opacity:1 } 100% { transform:translateY(-34px); opacity:0 } }
+.v1 .fizz { display:none } .v3 .glass { animation:toast 2.8s ease-in-out infinite; transform-origin:50% 90% }
+@keyframes toast { 0%,68%,100% { transform:rotate(0) } 76% { transform:rotate(-9deg) } 86% { transform:rotate(6deg) } }
+
+.foam .late { animation:show .15s .15s both } .foam .in { animation:show .25s both } @keyframes show { from { opacity:0 } to { opacity:1 } }
+.foam .torn { -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% calc(100% + 1px)/14px 100% repeat-x; mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% calc(100% + 1px)/14px 100% repeat-x }
+@media (prefers-reduced-motion:reduce) { .foam *, .foam *::before, .foam *::after { animation:none !important } .foam .late,.foam .in { opacity:1 } .foam .beer { transform:translateY(45%) } .glass .liquid { transform:translateY(25%) } .foam .bubble { display:none } .foam .sk::after { display:none } }
