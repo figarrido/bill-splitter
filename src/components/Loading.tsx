@@ -47,9 +47,9 @@ export default function Loading({ t, children }: { t: Texts; children: React.Rea
   useEffect(() => {
     // The browser's own back and forward. A page it still has comes before anything shows
     function handlePopState() {
-      if (window.location.pathname !== pathname) {
-        setWaiting(shapeOf(window.location.pathname));
-      }
+      const path = window.location.pathname;
+      // The same one: back and forward again before the other page came, and it never will
+      setWaiting(path === pathname ? undefined : shapeOf(path));
     }
     window.addEventListener('popstate', handlePopState);
     return () => {

@@ -74,6 +74,21 @@ it.each([['/', 'home'], ['/b/c2', 'view'], ['/b/c2/edit', 'edit']])('going back 
   expect(foam()).toBeUndefined();
 });
 
+it('uncovers the page for somebody who goes back and changes their mind before the other page comes', () => {
+  nav.path = '/b/c2';
+  render(<Loading t={es.loading}>the bill</Loading>);
+  window.history.replaceState(null, '', '/');
+  fireEvent.popState(window);
+  pass(150);
+  expect(foam()).toBe('home');
+
+  // Forward again: the path is the one it always was, so nothing else says that the wait is over
+  window.history.replaceState(null, '', '/b/c2');
+  fireEvent.popState(window);
+  settle();
+  expect(foam()).toBeUndefined();
+});
+
 it('pauses while the tab is hidden', () => {
   render(home);
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
