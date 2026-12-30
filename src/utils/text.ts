@@ -8,6 +8,9 @@ export function plural(locale: string, count: number, forms: { one: string; othe
   return fill(new Intl.PluralRules(locale).select(count) === 'one' ? forms.one : forms.other, { count });
 }
 
+/** "ana maría" is "Ana maría". */
+export const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
 /** The day it was in Chile, wherever this runs: the server's clock is hours ahead. */
 export function formatDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'America/Santiago' }).format(new Date(date));

@@ -7,7 +7,7 @@ import FieldError from '@/components/FieldError';
 import PriceInput from '@/components/PriceInput';
 import { WrappingInput } from '@/components/ui/input';
 import { type Dictionary } from '@/dictionaries/es';
-import { leaves, moveFocus, moveOnEnter } from '@/lib/fields';
+import { focusField, leaves, moveFocus, moveOnEnter } from '@/lib/fields';
 import { type ErrorCode } from '@/types/index';
 
 interface NewItemRowProps {
@@ -68,7 +68,9 @@ export default function NewItemRow({ t, onAdd }: NewItemRowProps) {
     // The new item is on the page before the focus moves, so the scroll that follows is the right one
     const added = flushSync(add);
     const next = added || !name.trim() ? nameRef.current : priceRef.current;
-    next?.focus();
+    if (next) {
+      focusField(next);
+    }
   }
 
   return (

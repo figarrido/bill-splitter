@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { type Dictionary } from '@/dictionaries/es';
-import { keepInView, pageFields } from '@/lib/fields';
+import { holdInView, keepInView, pageFields, ROOM } from '@/lib/fields';
 import { cn } from '@/lib/utils';
 
 /** The same as Enter, or Shift + Enter, in the field in use, whatever that does there. */
@@ -23,21 +23,28 @@ export default function FieldBar({ t, children }: { t: Dictionary['editor']; chi
 
   useEffect(() => {
     const screen = window.visualViewport;
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    let release: (() => void) | undefined;
 
     function place() {
       if (screen && barRef.current && roomRef.current) {
         // From the top: where `bottom` is changes with the browser's own bar
         Object.assign(barRef.current.style, { top: 0, bottom: 'auto', translate: `0 calc(${screen.offsetTop + screen.height}px - 100%)` });
-        // As tall as the keyboard, so that the last fields can scroll to above it
-        roomRef.current.style.height = `${Math.max(0, document.documentElement.clientHeight - screen.height * screen.scale)}px`;
+        // So that the last fields can scroll to above the keyboard and the bar. Chrome for iPhone shrinks the page itself
+        // for the keyboard, Safari doesn't: the second part is for both.
+        const keyboard = Math.max(0, document.documentElement.clientHeight - screen.height * screen.scale);
+        roomRef.current.style.height = `${keyboard + (touch ? ROOM : 0)}px`;
       }
     }
     function handleFocus() {
       const fields = pageFields();
       const index = fields.indexOf(document.activeElement as HTMLElement);
       setField(index === -1 ? undefined : { first: index === 0, last: index === fields.length - 1 });
+      release?.();
+      release = undefined;
       if (index !== -1) {
         keepInView(fields[index]);
+        release = touch ? holdInView(fields[index]) : undefined;
       }
     }
     function handleResize() {
@@ -60,6 +67,7 @@ export default function FieldBar({ t, children }: { t: Dictionary['editor']; chi
     screen?.addEventListener('resize', handleResize);
     screen?.addEventListener('scroll', place);
     return () => {
+      release?.();
       growth.disconnect();
       document.removeEventListener('focusin', handleFocus);
       document.removeEventListener('focusout', handleBlur);
