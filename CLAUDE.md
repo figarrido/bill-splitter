@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A web app for splitting bills by item. Users can add a bill, list its items with prices, assign each item to one or more people, and see how much each person owes.
+A web app for splitting bills by item. Users can add a bill, list its items with prices, assign each item to one or more participants, and see how much each participant owes.
 
 ## Tech Stack
 
@@ -100,8 +100,10 @@ Keep them fast; the whole suite should stay under a minute:
 Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy. Hard-to-reverse decisions are recorded in `docs/adr/`.
 
 - **Bill**: has many Items
-- **Item**: belongs to a Bill, assigned to one or more People
-- **Person**: participates in a Bill
+- **Item**: belongs to a Bill, assigned to one or more Participants
+- **Participant**: belongs to a Bill
+
+Amounts are integers in the currency's smallest unit (for CLP, the peso) and are named for what they are: `price`, `total`.
 
 ## Key Conventions
 
@@ -130,7 +132,7 @@ create table public.bills (
 );
 ```
 
-TypeScript row types (generated from the DB) will therefore expose `bill_id`, `item_id`, `person_id`, etc. — never a bare `id`.
+TypeScript row types (generated from the DB) will therefore expose `bill_id`, `item_id`, `participant_id`, etc. — never a bare `id`.
 
 ### Supabase Declarative Schema
 
@@ -150,6 +152,7 @@ supabase/schemas/
 1. Edit the relevant file(s) in `supabase/schemas/`
 2. Generate a migration: `pnpm db:diff <name>`
    - This diffs the schema files against the migrations baseline and writes a migration to `supabase/migrations/`
+   - **Renames are written by hand** (`alter … rename`): the differ reads one as a drop and a create, which deletes the data. Then `pnpm db:diff check` must say "No schema changes found".
 3. Reset local DB to verify the migration applies cleanly: `pnpm db:reset`
 4. Regenerate TypeScript types: `pnpm gen-types`
 

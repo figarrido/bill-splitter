@@ -3,13 +3,12 @@
 Split a restaurant or bar bill **by item — fast.**
 
 Entering items is keyboard-driven: type a name, `Tab` to the price, `Enter` to
-save and open a fresh row. Assign each item to the people who shared it, add a
+save and open a fresh row. Assign each item to the participants who had it, add a
 tip, and share a read-only summary link — no login required. Built for the
 common case where one person pays the whole bill upfront and needs to know what
 everyone owes.
 
-CLP-first: prices are whole numbers (no decimals). Currency is a one-line change
-in `src/utils/calculations.ts` (`LOCALE` / `CURRENCY`).
+CLP only for now: a price is a whole number of the currency's smallest unit, which for CLP is the peso.
 
 ## Features
 
@@ -20,10 +19,10 @@ in `src/utils/calculations.ts` (`LOCALE` / `CURRENCY`).
 - **Per-item assignment** — add participants by name, then toggle chips to
   assign each item to one or more of them; splits equally among assignees.
 - **Proportional tip** — percentage-based (default 10%), distributed by each
-  person's subtotal so heavier orders carry more of the tip.
+  participant's subtotal so heavier orders carry more of the tip.
 - **Unassigned-item guard** — items with no one assigned are flagged with a
   warning so nothing falls through the cracks.
-- **Shareable summary** — read-only per-person breakdown at a `share_token`
+- **Shareable summary** — read-only per-participant breakdown at a `share_token`
   URL; copy the link with one click.
 
 ## Tech Stack
@@ -80,7 +79,7 @@ pnpm gen-types      # regenerate src/types/database.types.ts
 
 ```
 src/
-  actions/     server actions — Supabase data access (bill, item, person)
+  actions/     server actions — Supabase data access (bill, item, participant)
   app/         App Router routes:
                  /                          home: create a bill
                  /bills/[share_token]        read-only summary
