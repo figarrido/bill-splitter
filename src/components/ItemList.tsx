@@ -221,7 +221,7 @@ export default function ItemList({
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
             <th className="pb-2 pr-2 font-medium">Item</th>
-            <th className="pb-2 pr-3 w-28 text-right font-medium">Price</th>
+            <th className="pb-2 pr-3 w-24 sm:w-28 text-right font-medium">Price</th>
             <th className="pb-2 pr-2 text-center font-medium">Qty</th>
             <th className="pb-2 w-8" />
             {participants.length > 0 && <th className="pb-2 w-4" />}
@@ -247,7 +247,7 @@ export default function ItemList({
                 {/* Name */}
                 <td className="py-1 pr-2">
                   <input
-                    className="w-full rounded border border-transparent px-1 py-0.5 text-sm text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                    className="w-full rounded border border-transparent px-1 py-0.5 text-base text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
                     defaultValue={item.name}
                     type="text"
                     onBlur={(e) => {
@@ -257,9 +257,9 @@ export default function ItemList({
                 </td>
 
                 {/* Price */}
-                <td className="py-1 pr-2 w-28">
+                <td className="py-1 pr-2 w-24 sm:w-28">
                   <input
-                    className="w-full rounded border border-transparent px-1 py-0.5 text-right text-sm text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                    className="w-full rounded border border-transparent px-1 py-0.5 text-right text-base text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
                     defaultValue={item.price}
                     min={0}
                     step={1}
@@ -287,7 +287,7 @@ export default function ItemList({
                       <Minus size={12} />
                     </button>
                     <input
-                      className="w-10 rounded border border-zinc-300 px-1 py-0.5 text-center text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                      className="w-10 rounded border border-zinc-300 px-1 py-0.5 text-center text-base text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
                       min={1}
                       step={1}
                       type="number"
@@ -381,7 +381,7 @@ export default function ItemList({
             <td className="pt-2 pr-2">
               <input
                 ref={newNameRef}
-                className="w-full rounded border border-zinc-300 px-2 py-1 text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                className="w-full rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
                 placeholder="Item name"
                 type="text"
                 value={newName}
@@ -396,9 +396,9 @@ export default function ItemList({
                 }}
               />
             </td>
-            <td className="pt-2 pr-2 w-28">
+            <td className="pt-2 pr-2 w-24 sm:w-28">
               <input
-                className="w-full rounded border border-zinc-300 px-2 py-1 text-right text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                className="w-full rounded border border-zinc-300 px-2 py-1 text-right text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
                 min={0}
                 placeholder="0"
                 step={1}

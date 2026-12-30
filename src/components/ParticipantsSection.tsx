@@ -88,7 +88,7 @@ export default function ParticipantsSection({ billId, participants, onAdd, onRem
       {/* Add form */}
       <div className="flex gap-2">
         <input
-          className="flex-1 rounded border border-zinc-300 px-2 py-1 text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+          className="flex-1 rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
           disabled={adding}
           placeholder="Participant name"
           type="text"

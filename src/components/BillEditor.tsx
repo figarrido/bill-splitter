@@ -205,7 +205,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
                 Tip:
               </label>
               <input
-                className="w-16 rounded border border-zinc-300 px-2 py-1 text-center text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                className="w-16 rounded border border-zinc-300 px-2 py-1 text-center text-base text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
                 id="tip-input"
                 max={100}
                 min={0}
