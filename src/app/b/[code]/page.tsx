@@ -5,11 +5,11 @@ import LanguageSwitch from '@/components/LanguageSwitch';
 import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
 import { buttonVariants } from '@/components/ui/button';
-import { Warning } from '@/components/ui/message';
+import UnassignedWarning from '@/components/UnassignedWarning';
 import { getDictionary } from '@/lib/language';
 import { billMetadata, readBill } from '@/lib/linkPreview';
 import { calculateShares, formatCurrency } from '@/utils/calculations';
-import { plural } from '@/utils/text';
+import { fill } from '@/utils/text';
 
 import type { Metadata } from 'next';
 
@@ -32,7 +32,8 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
     throw new Error(billResult.error);
   }
   const bill = billResult.data;
-  const { participants, billDiscount: wholeDiscount, hasUnassignedItems } = calculateShares(bill);
+  const { participants, billDiscount: wholeDiscount, unassigned } = calculateShares(bill);
+  const payer = bill.participants.find((p) => p.participant_id === bill.payer_id);
 
   return (
     <PageShell>
@@ -41,6 +42,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
             <h1 className="type-title wrap-anywhere">{bill.name}</h1>
+            {payer ? <p className="type-label wrap-anywhere">{fill(t.view.paid, { name: payer.name })}</p> : null}
             <p className="text-muted-foreground">{t.view.tip}: {bill.tip_percentage}%</p>
             {wholeDiscount > 0 ? <p className="text-muted-foreground">{t.view.billDiscount}: −{formatCurrency(wholeDiscount, t.locale)}</p> : null}
           </div>
@@ -58,11 +60,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
         </div>
 
         {/* Unassigned warning banner */}
-        {hasUnassignedItems ? (
-          <Warning>
-            {plural(t.locale, bill.items.filter((i) => i.assignee_ids.length === 0).length, t.view.unassigned)}
-          </Warning>
-        ) : null}
+        <UnassignedWarning t={t} unassigned={unassigned} />
 
         {/* Per-participant cards */}
         {participants.length === 0 ? (

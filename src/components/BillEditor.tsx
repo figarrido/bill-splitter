@@ -18,12 +18,11 @@ import ParticipantsSection from '@/components/ParticipantsSection';
 import TotalBar from '@/components/TotalBar';
 import Button, { buttonVariants } from '@/components/ui/button';
 import Chip from '@/components/ui/chip';
-import { Warning } from '@/components/ui/message';
+import UnassignedWarning from '@/components/UnassignedWarning';
 import { type Dictionary } from '@/dictionaries/es';
 import { type BillStore, createBillStore } from '@/lib/billStore';
 import { type Bill, type Participant, type ViewItem } from '@/types/index';
 import { calculateShares } from '@/utils/calculations';
-import { plural } from '@/utils/text';
 
 interface BillEditorProps {
   bill: Bill;
@@ -36,17 +35,16 @@ interface BillEditorProps {
 const leftUnsaved = new Map<string, BillStore>();
 
 /** Two moments: writing down what the paper says, and saying who had what. */
-export default function BillEditor({ bill: { bill_id: billId, code, name, tip_percentage, discount_percentage, discount_amount, discount_cap }, participants, items, t }: BillEditorProps) {
+export default function BillEditor({ bill: { bill_id: billId, code, name, tip_percentage, discount_percentage, discount_amount, discount_cap, payer_id }, participants, items, t }: BillEditorProps) {
   const router = useRouter();
   // eslint-disable-next-line react/hook-use-state -- the same store for as long as the page is open
   const [store] = useState(() => leftUnsaved.get(billId) ?? createBillStore(billId, {
-    name, tip_percentage, discount_percentage, discount_amount, discount_cap, participants, items,
+    name, tip_percentage, discount_percentage, discount_amount, discount_cap, payer_id, participants, items,
   }));
   const bill = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [assigning, setAssigning] = useState(false);
   const assignRef = useRef<HTMLButtonElement>(null);
   const amounts = calculateShares(bill);
-  const unassigned = bill.items.filter((item) => item.assignee_ids.length === 0).length;
 
   useEffect(() => {
     const initial = store.getState();
@@ -116,9 +114,7 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
         </div>
       ) : null}
 
-      {bill.participants.length > 0 && unassigned > 0 ? (
-        <Warning className="mt-4">{plural(t.locale, unassigned, t.view.unassigned)}</Warning>
-      ) : null}
+      {bill.participants.length > 0 ? <UnassignedWarning className="mt-4" t={t} unassigned={amounts.unassigned} /> : null}
 
       <FieldBar t={t.editor}>
         {bill.items.length > 0 && !(assigning && bill.participants.length === 0) ? (

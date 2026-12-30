@@ -39,9 +39,12 @@ const es = {
     edit: 'Editar',
     tip: 'Propina',
     unassigned: {
-      one: '{count} ítem sin asignar. Los totales están incompletos.',
-      other: '{count} ítems sin asignar. Los totales están incompletos.',
+      one: '{count} ítem sin asignar.',
+      other: '{count} ítems sin asignar.',
     },
+    /** Goes after `unassigned`. */
+    pending: 'Falta repartir {amount}, propina incluida.',
+    paid: 'Pagó {name}',
     noParticipants: 'Todavía no hay nadie en esta cuenta.',
     subtotal: 'Subtotal',
     itemDiscounts: 'Descuentos en ítems',
@@ -114,6 +117,9 @@ const es = {
     namePlaceholder: 'Nombre',
     add: 'Agregar',
     remove: 'Quitar a {name}',
+    whoPaid: '¿Quién pagó?',
+    paid: 'Pagó {name}',
+    nobodyPaid: 'Nadie todavía',
   },
   /** What a server action's `error` says on the screen. */
   errors: {
