@@ -14,13 +14,13 @@ beforeEach(() => {
   signIn.mockResolvedValue({ ok: true, data: null });
 });
 
-it('starts a session on a first visit and offers a new bill, with no list', async () => {
+it('offers a new bill on a first visit, with no list, and signs nobody in: bots open this page too', async () => {
   userId.mockResolvedValue(undefined);
   getMyBills.mockResolvedValue({ ok: true, data: [] });
 
   render(await Home());
 
-  expect(signIn).toHaveBeenCalledOnce();
+  expect(signIn).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Create Bill' })).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
