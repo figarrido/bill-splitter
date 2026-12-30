@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(32);
 
 -- Signs in as this user, or as a visitor with no session. Both settings: CI's database starts without the auth
 -- service, and its older auth.uid() reads only request.jwt.claim.sub
@@ -21,9 +21,9 @@ end $$;
 
 -- Ana's and Beto's bills, one item and one participant each
 insert into auth.users (id) values ('a0000000-0000-0000-0000-000000000000'), ('b0000000-0000-0000-0000-000000000000');
-insert into public.bills (bill_id, name, share_token, organizer_id) values
-  ('a1000000-0000-0000-0000-000000000000', 'Ana''s', 'a9000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000'),
-  ('b1000000-0000-0000-0000-000000000000', 'Beto''s', 'b9000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000');
+insert into public.bills (bill_id, name, share_token, code, organizer_id) values
+  ('a1000000-0000-0000-0000-000000000000', 'Ana''s', 'a9000000-0000-0000-0000-000000000000', 'AnaCode23456', 'a0000000-0000-0000-0000-000000000000'),
+  ('b1000000-0000-0000-0000-000000000000', 'Beto''s', 'b9000000-0000-0000-0000-000000000000', 'BetoCode2345', 'b0000000-0000-0000-0000-000000000000');
 insert into public.items (item_id, bill_id, name, price, quantity) values
   ('a2000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'Schop', 4000, 2),
   ('b2000000-0000-0000-0000-000000000000', 'b1000000-0000-0000-0000-000000000000', 'Agua', 1500, 1);
@@ -64,11 +64,20 @@ select is(public.view_bill('b9000000-0000-0000-0000-000000000000')#>>'{items,0,a
 select is(public.view_bill('b9000000-0000-0000-0000-000000000000')->>'is_organizer', 'false', 'without being its organizer');
 select ok(public.view_bill('b9000000-0000-0000-0000-000000000000')::text not like '%b0000000-%', 'nor learning who is');
 select is(public.view_bill('b9000000-0000-0000-0000-00000000000f'), null, 'an unknown token gives nothing');
+select is(public.view_bill('b9000000-0000-0000-0000-000000000000')->>'code', 'BetoCode2345', 'an old token leads to the code');
+select is(public.view_bill_by_code('BetoCode2345'), public.view_bill('b9000000-0000-0000-0000-000000000000'), 'and the code shows the same bill');
+select is(public.view_bill_by_code('BetoCode2345')->>'is_organizer', 'false', 'without being its organizer');
+select ok(public.view_bill_by_code('BetoCode2345')::text not like '%b0000000-%', 'nor learning who is');
+select is(public.view_bill_by_code('BetoCode2346'), null, 'an unknown code gives nothing');
+select is(public.view_bill_by_code('betocode2345'), null, 'nor does the code in another case');
 select pg_temp.sign_in('b0000000-0000-0000-0000-000000000000');
 select is(public.view_bill('b9000000-0000-0000-0000-000000000000')->>'is_organizer', 'true', 'the organizer is told so');
+select is(public.view_bill_by_code('BetoCode2345')->>'is_organizer', 'true', 'by the code too');
+select is_empty($$select 1 from public.bills where code = 'AnaCode23456'$$, 'but another''s code gives them no table row');
 
 reset role;
 select is((select provolatile from pg_proc where oid = 'public.view_bill(uuid)'::regprocedure), 's', 'the function is stable, so Postgres refuses any write in it');
+select is((select provolatile from pg_proc where oid = 'public.view_bill_by_code(text)'::regprocedure), 's', 'and so is the one that takes a code');
 
 select * from finish();
 rollback;
