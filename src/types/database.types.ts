@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "bill_id": string,"created_at": string,"item_id": string,"name": string,"price": number,"quantity": number
+                    "bill_id": string,"created_at": string,"discount_amount": number | null,"discount_percentage": number | null,"item_id": string,"name": string,"price": number,"quantity": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id": string,"created_at"?: string,"item_id"?: string,"name": string,"price"?: number,"quantity"?: number
+                    "bill_id": string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name": string,"price"?: number,"quantity"?: number
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"item_id"?: string,"name"?: string,"price"?: number,"quantity"?: number
+                    "bill_id"?: string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name"?: string,"price"?: number,"quantity"?: number
                   }
                   Relationships: [
                     {
