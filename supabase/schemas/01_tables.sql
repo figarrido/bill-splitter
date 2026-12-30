@@ -1,9 +1,11 @@
 -- Bills: top-level bill entity, accessed via share_token
+-- organizer_id: the signed-in user who created it; null for bills from before sign-in, or once that user is deleted
 create table if not exists public.bills (
   bill_id        uuid primary key default gen_random_uuid(),
   name           text not null,
   share_token    uuid not null default gen_random_uuid(),
   tip_percentage integer not null default 10,
+  organizer_id   uuid default auth.uid() references auth.users(id) on delete set null,
   created_at     timestamptz not null default now()
 );
 
