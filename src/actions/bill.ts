@@ -186,7 +186,12 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
  * Updates the discount of a bill identified by billId: only the fields given, null for none.
  * A percentage (0 to 100) can have a cap; an amount can't, and there is one or the other.
  */
-export async function updateBillDiscount(billId: string, patch: BillDiscount): Promise<ActionResult<Bill>> {
+export async function updateBillDiscount(
+  billId: string,
+  { discount_percentage, discount_amount, discount_cap }: BillDiscount,
+): Promise<ActionResult<Bill>> {
+  // Only these three: the call comes from a browser and could carry any other column
+  const patch = { discount_percentage, discount_amount, discount_cap };
   if (!isValidDiscount(patch)) {
     return { ok: false, error: 'invalidDiscount' };
   }
