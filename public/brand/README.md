@@ -1,6 +1,6 @@
 # Brand images
 
-Vector files with transparent backgrounds, sharp at any size. Where each may appear, and at what size, is set in
+Vector files with transparent backgrounds, sharp at any size, and one PNG made from them. Where each may appear, and at what size, is set in
 [DESIGN.md, Illustrations](../../DESIGN.md#illustrations): one drawing per screen, never recolored, cropped or redrawn.
 
 | File | What it is | Natural size | Where |
@@ -9,6 +9,7 @@ Vector files with transparent backgrounds, sharp at any size. Where each may app
 | `mug.svg` | the mug alone | 497 × 562 | home page, empty states, view link's header |
 | `bottle.svg` | the bottle alone, with its glass and splashes | 537 × 652 | home page, empty states, view link's header |
 | `mug-and-bottle.svg` | both, with the blob, stars, splashes and ground shadow; counts as one drawing | 1053 × 678 | home page, empty states, view link's header |
+| `link-preview.png` | the wordmark over `mug-and-bottle.svg`, on cream; not transparent | 1200 × 630 | preview card of shared links |
 
 - **Light backgrounds only.** The lettering, outlines, arms and legs are ink, so they disappear on ink.
 - **Alternative text:** "Splitner" for the wordmark, empty (`alt=""`) for the mascots.
