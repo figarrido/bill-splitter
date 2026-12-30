@@ -34,7 +34,9 @@ export type ItemWithAssignees = Item & {
 
 /** What the view link shows of a bill, as the database function `view_bill` returns it. */
 export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
-export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units">;
+/** A percentage, an amount or none. Missing while the database is behind the app. */
+export type Discount = Partial<Pick<Item, "discount_percentage" | "discount_amount">>;
+export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units"> & Discount;
 export interface BillView {
   name: string;
   tip_percentage: number;
@@ -46,19 +48,30 @@ export interface BillView {
 /** What `calculateShares` needs of a bill. */
 export type BillToSplit = Pick<BillView, "items" | "participants" | "tip_percentage">;
 
-/** One participant's amounts. `items` holds their part of each item they had; `subtotal` is the sum of those parts. */
+/** What an item costs, or a participant's part of it: `cost` is `amount` less `discount`. */
+export interface ItemAmounts {
+  item_id: string;
+  amount: number;
+  discount: number;
+  cost: number;
+}
+
+/** One participant's amounts. `items` holds their part of each item they had; `subtotal` is their sum before discounts. */
 export interface ParticipantShare {
   participant: ViewParticipant;
-  items: { item_id: string; amount: number }[];
+  items: ItemAmounts[];
   subtotal: number;
+  itemDiscounts: number;
   tip: number;
   share: number;
 }
 
-/** Every amount of a bill. `participants` keeps the bill's order. */
+/** Every amount of a bill. `participants` and `items` keep the bill's order. */
 export interface BillShares {
   participants: ParticipantShare[];
+  items: ItemAmounts[];
   subtotal: number;
+  itemDiscounts: number;
   tip: number;
   total: number;
   hasUnassignedItems: boolean;
