@@ -6,13 +6,13 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { getItemsWithAssigneesByBillId, setAssignees } from '@/actions/participant';
 import { type ItemWithAssignees, type Participant } from '@/types/index';
-import { formatCurrency } from '@/utils/calculations';
+import { calculateShares, formatCurrency } from '@/utils/calculations';
 
 interface ItemListProps {
   billId: string;
   tipPercentage: number;
   participants: Participant[];
-  onUnassignedChange?: (count: number) => void;
+  onUnassignedChange?: (hasUnassignedItems: boolean) => void;
 }
 
 export default function ItemList({
@@ -46,12 +46,17 @@ export default function ItemList({
     void load();
   }, [billId]);
 
-  // Notify parent of unassigned count after any items or participants change
+  const { subtotal, tip, total, hasUnassignedItems } = calculateShares({
+    items,
+    participants,
+    tip_percentage: tipPercentage,
+  });
+
+  // Notify parent after any items or participants change
+  const warnUnassigned = participants.length > 0 && hasUnassignedItems;
   useEffect(() => {
-    const unassignedCount =
-      participants.length > 0 ? items.filter((i) => i.assignee_ids.length === 0).length : 0;
-    onUnassignedChange?.(unassignedCount);
-  }, [items, participants, onUnassignedChange]);
+    onUnassignedChange?.(warnUnassigned);
+  }, [warnUnassigned, onUnassignedChange]);
 
   // When participants list changes, filter out stale assignee_ids for removed participants.
   // Adjusts state during render instead of in an effect, so it doesn't trigger a cascading render.
@@ -66,11 +71,6 @@ export default function ItemList({
       })),
     );
   }
-
-  // Computed footer values (always-derived, no extra state)
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const tipAmount = Math.round((subtotal * tipPercentage) / 100);
-  const total = subtotal + tipAmount;
 
   function findDuplicate(name: string, price: number): ItemWithAssignees | undefined {
     return items.find(
@@ -429,7 +429,7 @@ export default function ItemList({
           <div className="mx-auto flex max-w-2xl justify-between text-sm text-zinc-700">
             <span>Subtotal: {formatCurrency(subtotal)}</span>
             <span>
-              Tip ({tipPercentage}%): {formatCurrency(tipAmount)}
+              Tip ({tipPercentage}%): {formatCurrency(tip)}
             </span>
             <span>Total: {formatCurrency(total)}</span>
           </div>
