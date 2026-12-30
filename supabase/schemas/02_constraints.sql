@@ -9,6 +9,7 @@ alter table public.items
   add constraint items_price_nonneg check (price >= 0);
 
 -- Indexes for common query patterns
+create index if not exists bills_organizer_id_idx on public.bills(organizer_id);
 create index if not exists items_bill_id_idx on public.items(bill_id);
 create index if not exists participants_bill_id_idx on public.participants(bill_id);
 create index if not exists item_participants_item_id_idx on public.item_participants(item_id);
