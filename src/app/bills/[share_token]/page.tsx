@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getBillByShareToken } from '@/actions/bill';
-import { getItemsWithAssigneesByBillId, getParticipantsByBillId } from '@/actions/participant';
+import { viewBill } from '@/actions/bill';
 import CopyButton from '@/components/CopyButton';
 import { calculateParticipantSubtotals, calculateTipShares, formatCurrency } from '@/utils/calculations';
 
@@ -13,23 +12,12 @@ interface SummaryPageProps {
 export default async function SummaryPage({ params }: SummaryPageProps) {
   const { share_token } = await params;
 
-  const billResult = await getBillByShareToken(share_token);
+  const billResult = await viewBill(share_token);
   if (!billResult.ok) {
     notFound();
   }
   const bill = billResult.data;
-
-  const [participantsResult, itemsResult] = await Promise.all([
-    getParticipantsByBillId(bill.bill_id),
-    getItemsWithAssigneesByBillId(bill.bill_id),
-  ]);
-
-  if (!participantsResult.ok || !itemsResult.ok) {
-    notFound();
-  }
-
-  const participants = participantsResult.data;
-  const items = itemsResult.data;
+  const { items, participants } = bill;
 
   const billSubtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const tipAmount = Math.round((bill.tip_percentage / 100) * billSubtotal);
@@ -60,12 +48,14 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
             >
               Home
             </Link>
-            <Link
-              className="text-sm text-zinc-500 hover:text-zinc-700"
-              href={`/bills/${share_token}/edit`}
-            >
-              Edit bill
-            </Link>
+            {bill.is_organizer ? (
+              <Link
+                className="text-sm text-zinc-500 hover:text-zinc-700"
+                href={`/bills/${share_token}/edit`}
+              >
+                Edit bill
+              </Link>
+            ) : null}
             <CopyButton shareToken={share_token} />
           </div>
         </div>

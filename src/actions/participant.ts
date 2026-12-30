@@ -60,7 +60,12 @@ export async function addParticipant(billId: string, name: string): Promise<Acti
 export async function deleteParticipant(participantId: string): Promise<ActionResult<null>> {
   try {
     const supabase = await sessionClient();
-    const result = await supabase.from('participants').delete().eq('participant_id', participantId);
+    const result = await supabase
+      .from('participants')
+      .delete()
+      .eq('participant_id', participantId)
+      .select('participant_id')
+      .single();
     if (result.error) {
       return { ok: false, error: result.error.message };
     }

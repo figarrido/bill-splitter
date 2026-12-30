@@ -1,4 +1,4 @@
-import type { ItemWithAssignees, Participant, ParticipantTotal } from "@/types/index";
+import type { ParticipantTotal, ViewItem, ViewParticipant } from "@/types/index";
 
 // --- Currency config (edit these two lines to change locale/currency) ---
 const LOCALE = "es-CL";
@@ -24,8 +24,8 @@ export function formatCurrency(amount: number): string {
  * Unassigned items (assignee_ids.length === 0) are skipped.
  */
 export function calculateParticipantSubtotals(
-  items: ItemWithAssignees[],
-  participants: Participant[],
+  items: ViewItem[],
+  participants: ViewParticipant[],
 ): ParticipantTotal[] {
   const totals = new Map<string, number>(participants.map((p) => [p.participant_id, 0]));
 
@@ -35,7 +35,7 @@ export function calculateParticipantSubtotals(
     // Resolve Participant objects for assignees, then sort by name (not UUID)
     const assignees = item.assignee_ids
       .map((id) => participants.find((p) => p.participant_id === id))
-      .filter((p): p is Participant => p !== undefined)
+      .filter((p): p is ViewParticipant => p !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
 
     if (assignees.length === 0) {continue;}

@@ -26,12 +26,23 @@ export type ItemWithAssignees = Item & {
   assignee_ids: string[];
 };
 
+/** What the view link shows of a bill, as the database function `view_bill` returns it. */
+export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
+export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids">;
+export interface BillView {
+  name: string;
+  tip_percentage: number;
+  is_organizer: boolean;
+  participants: ViewParticipant[];
+  items: ViewItem[];
+}
+
 /**
  * Per-participant total computed by the calculation layer.
  * `total` is the sum of that participant's share of each assigned item.
  */
 export interface ParticipantTotal {
-  participant: Participant;
+  participant: ViewParticipant;
   total: number;
 }
 
