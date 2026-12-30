@@ -108,7 +108,7 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
 
 /**
  * Deletes a bill identified by billId.
- * Cascade deletes items, people, and item_people via DB constraints.
+ * Cascade deletes items, participants, and item_participants via DB constraints.
  */
 export async function deleteBill(billId: string): Promise<ActionResult<null>> {
   try {

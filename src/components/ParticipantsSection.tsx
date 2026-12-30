@@ -3,18 +3,18 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
-import { addPerson, deletePerson } from '@/actions/person';
+import { addParticipant, deleteParticipant } from '@/actions/participant';
 
-import type { Person } from '@/types/index';
+import type { Participant } from '@/types/index';
 
-interface PeopleSectionProps {
+interface ParticipantsSectionProps {
   billId: string;
-  people: Person[];
-  onAdd: (person: Person) => void;
-  onRemove: (personId: string) => void;
+  participants: Participant[];
+  onAdd: (participant: Participant) => void;
+  onRemove: (participantId: string) => void;
 }
 
-export default function PeopleSection({ billId, people, onAdd, onRemove }: PeopleSectionProps) {
+export default function ParticipantsSection({ billId, participants, onAdd, onRemove }: ParticipantsSectionProps) {
   const [nameInput, setNameInput] = useState('');
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -31,7 +31,7 @@ export default function PeopleSection({ billId, people, onAdd, onRemove }: Peopl
     setError('');
 
     try {
-      const result = await addPerson(billId, trimmedName);
+      const result = await addParticipant(billId, trimmedName);
       if (result.ok) {
         onAdd(result.data);
         setNameInput('');
@@ -44,14 +44,14 @@ export default function PeopleSection({ billId, people, onAdd, onRemove }: Peopl
     }
   }
 
-  async function handleRemove(personId: string) {
-    setRemovingId(personId);
+  async function handleRemove(participantId: string) {
+    setRemovingId(participantId);
     try {
-      const result = await deletePerson(personId);
+      const result = await deleteParticipant(participantId);
       if (result.ok) {
-        onRemove(personId);
+        onRemove(participantId);
       } else {
-        console.error('Failed to remove person:', result.error);
+        console.error('Failed to remove participant:', result.error);
       }
     } finally {
       setRemovingId(null);
@@ -62,21 +62,21 @@ export default function PeopleSection({ billId, people, onAdd, onRemove }: Peopl
     <section>
       <h2 className="text-sm font-medium text-zinc-700 mb-3">People</h2>
 
-      {/* Pill list — only shown when people.length > 0 */}
-      {people.length > 0 ? (
+      {/* Pill list — only shown when participants.length > 0 */}
+      {participants.length > 0 ? (
         <div className="flex flex-wrap gap-2 mb-3">
-          {people.map((person) => (
+          {participants.map((participant) => (
             <span
-              key={person.person_id}
+              key={participant.participant_id}
               className="flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-700"
             >
-              {person.name}
+              {participant.name}
               <button
-                aria-label={`Remove ${person.name}`}
+                aria-label={`Remove ${participant.name}`}
                 className="ml-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-50"
-                disabled={removingId === person.person_id}
+                disabled={removingId === participant.participant_id}
                 type="button"
-                onClick={() => void handleRemove(person.person_id)}
+                onClick={() => void handleRemove(participant.participant_id)}
               >
                 <X size={12} />
               </button>

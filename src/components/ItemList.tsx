@@ -4,21 +4,21 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { addItem, deleteItem, updateItem } from '@/actions/item';
-import { getItemsWithAssigneesByBillId, setAssignees } from '@/actions/person';
-import { type ItemWithAssignees, type Person } from '@/types/index';
+import { getItemsWithAssigneesByBillId, setAssignees } from '@/actions/participant';
+import { type ItemWithAssignees, type Participant } from '@/types/index';
 import { formatCurrency } from '@/utils/calculations';
 
 interface ItemListProps {
   billId: string;
   tipPercentage: number;
-  people: Person[];
+  participants: Participant[];
   onUnassignedChange?: (count: number) => void;
 }
 
 export default function ItemList({
   billId,
   tipPercentage,
-  people,
+  participants,
   onUnassignedChange,
 }: ItemListProps) {
   const [items, setItems] = useState<ItemWithAssignees[]>([]);
@@ -26,7 +26,7 @@ export default function ItemList({
 
   // New-item row
   const [newName, setNewName] = useState('');
-  const [newPriceCents, setNewPriceCents] = useState<number | ''>('');
+  const [newPrice, setNewPrice] = useState<number | ''>('');
   const [submitting, setSubmitting] = useState(false);
 
   // Duplicate flash
@@ -46,47 +46,47 @@ export default function ItemList({
     void load();
   }, [billId]);
 
-  // Notify parent of unassigned count after any items or people change
+  // Notify parent of unassigned count after any items or participants change
   useEffect(() => {
     const unassignedCount =
-      people.length > 0 ? items.filter((i) => i.assignee_ids.length === 0).length : 0;
+      participants.length > 0 ? items.filter((i) => i.assignee_ids.length === 0).length : 0;
     onUnassignedChange?.(unassignedCount);
-  }, [items, people, onUnassignedChange]);
+  }, [items, participants, onUnassignedChange]);
 
-  // When people list changes, filter out stale assignee_ids for removed people.
+  // When participants list changes, filter out stale assignee_ids for removed participants.
   // Adjusts state during render instead of in an effect, so it doesn't trigger a cascading render.
-  const [prevPeople, setPrevPeople] = useState(people);
-  if (people !== prevPeople) {
-    setPrevPeople(people);
-    const personIdSet = new Set(people.map((p) => p.person_id));
+  const [prevParticipants, setPrevParticipants] = useState(participants);
+  if (participants !== prevParticipants) {
+    setPrevParticipants(participants);
+    const participantIdSet = new Set(participants.map((p) => p.participant_id));
     setItems((prev) =>
       prev.map((item) => ({
         ...item,
-        assignee_ids: item.assignee_ids.filter((id) => personIdSet.has(id)),
+        assignee_ids: item.assignee_ids.filter((id) => participantIdSet.has(id)),
       })),
     );
   }
 
   // Computed footer values (always-derived, no extra state)
-  const subtotalCents = items.reduce((sum, i) => sum + i.price_cents * i.quantity, 0);
-  const tipAmountCents = Math.round((subtotalCents * tipPercentage) / 100);
-  const totalCents = subtotalCents + tipAmountCents;
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const tipAmount = Math.round((subtotal * tipPercentage) / 100);
+  const total = subtotal + tipAmount;
 
-  function findDuplicate(name: string, priceCents: number): ItemWithAssignees | undefined {
+  function findDuplicate(name: string, price: number): ItemWithAssignees | undefined {
     return items.find(
       (i) =>
         i.name.trim().toLowerCase() === name.trim().toLowerCase() &&
-        i.price_cents === priceCents,
+        i.price === price,
     );
   }
 
-  async function handleChipToggle(itemId: string, personId: string) {
+  async function handleChipToggle(itemId: string, participantId: string) {
     const item = items.find((i) => i.item_id === itemId);
     if (!item) {return;}
 
-    const newIds = item.assignee_ids.includes(personId)
-      ? item.assignee_ids.filter((id) => id !== personId)
-      : [...item.assignee_ids, personId];
+    const newIds = item.assignee_ids.includes(participantId)
+      ? item.assignee_ids.filter((id) => id !== participantId)
+      : [...item.assignee_ids, participantId];
 
     setItems((prev) =>
       prev.map((i) => (i.item_id === itemId ? { ...i, assignee_ids: newIds } : i)),
@@ -105,7 +105,7 @@ export default function ItemList({
       return;
     }
     const trimmedName = newName.trim();
-    const price = typeof newPriceCents === 'number' ? newPriceCents : NaN;
+    const price = typeof newPrice === 'number' ? newPrice : NaN;
     if (!trimmedName || isNaN(price) || price < 0) {
       return;
     }
@@ -137,7 +137,7 @@ export default function ItemList({
         }
       }
       setNewName('');
-      setNewPriceCents('');
+      setNewPrice('');
       newNameRef.current?.focus();
     } finally {
       setSubmitting(false);
@@ -159,8 +159,8 @@ export default function ItemList({
     }
   }
 
-  async function handleUpdateItemPrice(item: ItemWithAssignees, priceCents: number) {
-    const result = await updateItem(item.item_id, { price_cents: priceCents });
+  async function handleUpdateItemPrice(item: ItemWithAssignees, price: number) {
+    const result = await updateItem(item.item_id, { price });
     if (result.ok) {
       setItems((prev) =>
         prev.map((i) =>
@@ -224,7 +224,7 @@ export default function ItemList({
             <th className="pb-2 pr-3 w-28 text-right font-medium">Price</th>
             <th className="pb-2 pr-2 text-center font-medium">Qty</th>
             <th className="pb-2 w-8" />
-            {people.length > 0 && <th className="pb-2 w-4" />}
+            {participants.length > 0 && <th className="pb-2 w-4" />}
           </tr>
         </thead>
         <tbody>
@@ -260,7 +260,7 @@ export default function ItemList({
                 <td className="py-1 pr-2 w-28">
                   <input
                     className="w-full rounded border border-transparent px-1 py-0.5 text-right text-sm text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
-                    defaultValue={item.price_cents}
+                    defaultValue={item.price}
                     min={0}
                     step={1}
                     type="number"
@@ -336,8 +336,8 @@ export default function ItemList({
                   </button>
                 </td>
 
-                {/* Unassigned indicator — only shown when people exist */}
-                {people.length > 0 && (
+                {/* Unassigned indicator — only shown when participants exist */}
+                {participants.length > 0 && (
                   <td className="py-1 pl-1 w-4">
                     {item.assignee_ids.length === 0 && (
                       <span
@@ -350,23 +350,23 @@ export default function ItemList({
                 )}
               </tr>
 
-              {/* Chips sub-row — only shown when people exist */}
-              {people.length > 0 && (
+              {/* Chips sub-row — only shown when participants exist */}
+              {participants.length > 0 && (
                 <tr>
                   <td className="pb-2 pt-0" colSpan={5}>
                     <div className="flex flex-wrap gap-1 pl-1">
-                      {people.map((person) => (
+                      {participants.map((participant) => (
                         <button
-                          key={person.person_id}
+                          key={participant.participant_id}
                           className={
-                            item.assignee_ids.includes(person.person_id)
+                            item.assignee_ids.includes(participant.participant_id)
                               ? 'rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-white'
                               : 'rounded-full border border-zinc-300 px-2 py-0.5 text-xs text-zinc-600 hover:border-zinc-500'
                           }
                           type="button"
-                          onClick={() => void handleChipToggle(item.item_id, person.person_id)}
+                          onClick={() => void handleChipToggle(item.item_id, participant.participant_id)}
                         >
-                          {person.name}
+                          {participant.name}
                         </button>
                       ))}
                     </div>
@@ -403,10 +403,10 @@ export default function ItemList({
                 placeholder="0"
                 step={1}
                 type="number"
-                value={newPriceCents}
+                value={newPrice}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10);
-                  setNewPriceCents(isNaN(val) ? '' : val);
+                  setNewPrice(isNaN(val) ? '' : val);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -418,7 +418,7 @@ export default function ItemList({
             </td>
             <td className="pt-2 pr-2" />
             <td className="pt-2" />
-            {people.length > 0 && <td className="pt-2" />}
+            {participants.length > 0 && <td className="pt-2" />}
           </tr>
         </tbody>
       </table>
@@ -427,11 +427,11 @@ export default function ItemList({
       {items.length > 0 ? (
         <footer className="fixed bottom-0 left-0 right-0 border-t border-zinc-200 bg-white px-4 py-3">
           <div className="mx-auto flex max-w-2xl justify-between text-sm text-zinc-700">
-            <span>Subtotal: {formatCurrency(subtotalCents)}</span>
+            <span>Subtotal: {formatCurrency(subtotal)}</span>
             <span>
-              Tip ({tipPercentage}%): {formatCurrency(tipAmountCents)}
+              Tip ({tipPercentage}%): {formatCurrency(tipAmount)}
             </span>
-            <span>Total: {formatCurrency(totalCents)}</span>
+            <span>Total: {formatCurrency(total)}</span>
           </div>
         </footer>
       ) : null}

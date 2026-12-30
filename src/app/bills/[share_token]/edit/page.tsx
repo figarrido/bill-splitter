@@ -11,11 +11,11 @@ import {
   updateBillName,
   updateBillTip,
 } from '@/actions/bill';
-import { getPeopleByBillId } from '@/actions/person';
+import { getParticipantsByBillId } from '@/actions/participant';
 import CopyButton from '@/components/CopyButton';
 import ItemList from '@/components/ItemList';
-import PeopleSection from '@/components/PeopleSection';
-import { type Bill, type Person } from '@/types/index';
+import ParticipantsSection from '@/components/ParticipantsSection';
+import { type Bill, type Participant } from '@/types/index';
 
 interface EditBillPageProps {
   params: Promise<{ share_token: string }>;
@@ -28,8 +28,8 @@ export default function EditBillPage({ params }: EditBillPageProps) {
   const [bill, setBill] = useState<Bill | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // People state — owned by this page, passed to PeopleSection and ItemList
-  const [people, setPeople] = useState<Person[]>([]);
+  // Participants state — owned by this page, passed to ParticipantsSection and ItemList
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const [hasUnassignedItems, setHasUnassignedItems] = useState(false);
 
   // Inline name editing
@@ -60,9 +60,9 @@ export default function EditBillPage({ params }: EditBillPageProps) {
       setNameValue(result.data.name);
       setOriginalName(result.data.name);
       setTipValue(result.data.tip_percentage);
-      const peopleResult = await getPeopleByBillId(result.data.bill_id);
-      if (peopleResult.ok) {
-        setPeople(peopleResult.data);
+      const participantsResult = await getParticipantsByBillId(result.data.bill_id);
+      if (participantsResult.ok) {
+        setParticipants(participantsResult.data);
       }
       setLoading(false);
     }
@@ -167,12 +167,12 @@ export default function EditBillPage({ params }: EditBillPageProps) {
     }
   }
 
-  function handlePersonAdd(person: Person) {
-    setPeople((prev) => [...prev, person]);
+  function handleParticipantAdd(participant: Participant) {
+    setParticipants((prev) => [...prev, participant]);
   }
 
-  function handlePersonRemove(personId: string) {
-    setPeople((prev) => prev.filter((p) => p.person_id !== personId));
+  function handleParticipantRemove(participantId: string) {
+    setParticipants((prev) => prev.filter((p) => p.participant_id !== participantId));
   }
 
   if (loading) {
@@ -317,19 +317,19 @@ export default function EditBillPage({ params }: EditBillPageProps) {
         <div className="mt-8">
           <ItemList
             billId={bill.bill_id}
-            people={people}
+            participants={participants}
             tipPercentage={tipValue}
             onUnassignedChange={(count) => { setHasUnassignedItems(count > 0); }}
           />
         </div>
 
-        {/* People section */}
+        {/* Participants section */}
         <div className="mt-8">
-          <PeopleSection
+          <ParticipantsSection
             billId={bill.bill_id}
-            people={people}
-            onAdd={handlePersonAdd}
-            onRemove={handlePersonRemove}
+            participants={participants}
+            onAdd={handleParticipantAdd}
+            onRemove={handleParticipantRemove}
           />
         </div>
 

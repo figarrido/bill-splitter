@@ -29,19 +29,19 @@ export async function getItemsByBillId(billId: string): Promise<ActionResult<Ite
 export async function addItem(
   billId: string,
   name: string,
-  priceCents: number,
+  price: number,
 ): Promise<ActionResult<Item>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
     return { ok: false, error: 'Item name cannot be empty' };
   }
-  if (!Number.isInteger(priceCents) || priceCents < 0) {
+  if (!Number.isInteger(price) || price < 0) {
     return { ok: false, error: 'Price must be a non-negative integer' };
   }
   try {
     const { data, error } = await supabase
       .from('items')
-      .insert({ bill_id: billId, name: trimmedName, price_cents: priceCents })
+      .insert({ bill_id: billId, name: trimmedName, price })
       .select()
       .single();
     if (error) {return { ok: false, error: error.message };}
@@ -55,24 +55,24 @@ export async function addItem(
  * Updates one or more fields on an existing item.
  * Only the fields present in the patch object are updated.
  * name, if provided, is trimmed and must not be empty.
- * price_cents, if provided, must be a non-negative integer.
+ * price, if provided, must be a non-negative integer.
  * quantity, if provided, must be a positive integer (>= 1).
  */
 export async function updateItem(
   itemId: string,
-  patch: { name?: string; price_cents?: number; quantity?: number },
+  patch: { name?: string; price?: number; quantity?: number },
 ): Promise<ActionResult<Item>> {
-  const sanitized: { name?: string; price_cents?: number; quantity?: number } = {};
+  const sanitized: { name?: string; price?: number; quantity?: number } = {};
   if (patch.name !== undefined) {
     const trimmed = patch.name.trim();
     if (!trimmed) {return { ok: false, error: 'Item name cannot be empty' };}
     sanitized.name = trimmed;
   }
-  if (patch.price_cents !== undefined) {
-    if (!Number.isInteger(patch.price_cents) || patch.price_cents < 0) {
+  if (patch.price !== undefined) {
+    if (!Number.isInteger(patch.price) || patch.price < 0) {
       return { ok: false, error: 'Price must be a non-negative integer' };
     }
-    sanitized.price_cents = patch.price_cents;
+    sanitized.price = patch.price;
   }
   if (patch.quantity !== undefined) {
     if (!Number.isInteger(patch.quantity) || patch.quantity < 1) {
@@ -96,7 +96,7 @@ export async function updateItem(
 
 /**
  * Deletes an item by itemId.
- * DB cascade removes associated item_people rows automatically.
+ * DB cascade removes associated item_participants rows automatically.
  */
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   try {

@@ -2,15 +2,15 @@
 
 import { supabase } from '@/lib/supabase';
 
-import type { ActionResult, ItemWithAssignees, Person } from '@/types/index';
+import type { ActionResult, ItemWithAssignees, Participant } from '@/types/index';
 
 /**
- * Fetches all people for a bill, ordered by creation time (oldest first).
+ * Fetches all participants for a bill, ordered by creation time (oldest first).
  */
-export async function getPeopleByBillId(billId: string): Promise<ActionResult<Person[]>> {
+export async function getParticipantsByBillId(billId: string): Promise<ActionResult<Participant[]>> {
   try {
     const result = await supabase
-      .from('people')
+      .from('participants')
       .select()
       .eq('bill_id', billId)
       .order('created_at', { ascending: true });
@@ -24,18 +24,18 @@ export async function getPeopleByBillId(billId: string): Promise<ActionResult<Pe
 }
 
 /**
- * Adds a new person to a bill.
+ * Adds a new participant to a bill.
  * name is trimmed before insert; empty name is rejected.
  * Duplicate names within the same bill (unique_violation 23505) return a friendly message.
  */
-export async function addPerson(billId: string, name: string): Promise<ActionResult<Person>> {
+export async function addParticipant(billId: string, name: string): Promise<ActionResult<Participant>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
     return { ok: false, error: 'Name cannot be empty' };
   }
   try {
     const result = await supabase
-      .from('people')
+      .from('participants')
       .insert({ bill_id: billId, name: trimmedName })
       .select()
       .single();
@@ -52,12 +52,12 @@ export async function addPerson(billId: string, name: string): Promise<ActionRes
 }
 
 /**
- * Deletes a person by personId.
- * DB ON DELETE CASCADE on item_people.person_id clears their assignment rows automatically.
+ * Deletes a participant by participantId.
+ * DB ON DELETE CASCADE on item_participants.participant_id clears their assignment rows automatically.
  */
-export async function deletePerson(personId: string): Promise<ActionResult<null>> {
+export async function deleteParticipant(participantId: string): Promise<ActionResult<null>> {
   try {
-    const result = await supabase.from('people').delete().eq('person_id', personId);
+    const result = await supabase.from('participants').delete().eq('participant_id', participantId);
     if (result.error) {
       return { ok: false, error: result.error.message };
     }
@@ -73,18 +73,18 @@ export async function deletePerson(personId: string): Promise<ActionResult<null>
  */
 export async function setAssignees(
   itemId: string,
-  personIds: string[],
+  participantIds: string[],
 ): Promise<ActionResult<null>> {
   try {
-    const deleteResult = await supabase.from('item_people').delete().eq('item_id', itemId);
+    const deleteResult = await supabase.from('item_participants').delete().eq('item_id', itemId);
     if (deleteResult.error) {
       return { ok: false, error: deleteResult.error.message };
     }
 
-    if (personIds.length > 0) {
+    if (participantIds.length > 0) {
       const insertResult = await supabase
-        .from('item_people')
-        .insert(personIds.map((pid) => ({ item_id: itemId, person_id: pid })));
+        .from('item_participants')
+        .insert(participantIds.map((pid) => ({ item_id: itemId, participant_id: pid })));
       if (insertResult.error) {
         return { ok: false, error: insertResult.error.message };
       }
@@ -97,9 +97,9 @@ export async function setAssignees(
 }
 
 /**
- * Fetches all items for a bill enriched with their assignee person IDs.
+ * Fetches all items for a bill enriched with their assignee participant IDs.
  * Items are ordered by creation time (oldest first).
- * Uses two queries (items then item_people) joined in memory via a Map for efficiency.
+ * Uses two queries (items then item_participants) joined in memory via a Map for efficiency.
  */
 export async function getItemsWithAssigneesByBillId(
   billId: string,
@@ -120,8 +120,8 @@ export async function getItemsWithAssigneesByBillId(
     }
 
     const assignmentsResult = await supabase
-      .from('item_people')
-      .select('item_id, person_id')
+      .from('item_participants')
+      .select('item_id, participant_id')
       .in(
         'item_id',
         items.map((i) => i.item_id),
@@ -135,9 +135,9 @@ export async function getItemsWithAssigneesByBillId(
     for (const row of assignments) {
       const existing = assigneeMap.get(row.item_id);
       if (existing) {
-        existing.push(row.person_id);
+        existing.push(row.participant_id);
       } else {
-        assigneeMap.set(row.item_id, [row.person_id]);
+        assigneeMap.set(row.item_id, [row.participant_id]);
       }
     }
 
