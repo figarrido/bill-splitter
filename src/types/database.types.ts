@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"item_participants": {
                   Row: {
-                    "item_id": string,"participant_id": string
+                    "item_id": string,"participant_id": string,"units": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "item_id": string,"participant_id": string
+                    "item_id": string,"participant_id": string,"units"?: number
                   }
                   Update: {
-                    "item_id"?: string,"participant_id"?: string
+                    "item_id"?: string,"participant_id"?: string,"units"?: number
                   }
                   Relationships: [
                     {
@@ -111,6 +111,9 @@ isOneToOne: false
           Functions: {
             "new_bill_code":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"set_item_participants":
+{ Args: { "item": string,"participant_ids": (string)[],"units": (number)[] }; Returns: undefined
                            },
 "view_bill":
 { Args: { "token": string }; Returns: Json
