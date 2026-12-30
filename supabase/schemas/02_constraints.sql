@@ -11,6 +11,12 @@ create unique index if not exists participants_bill_id_name_key on public.partic
 alter table public.items
   add constraint items_price_nonneg check (price >= 0);
 
+-- Constraint: an item's discount is a percentage or an amount, not both
+alter table public.items
+  add constraint items_discount_percentage_range check (discount_percentage between 0 and 100),
+  add constraint items_discount_amount_nonneg check (discount_amount >= 0),
+  add constraint items_discount_one_kind check (num_nonnulls(discount_percentage, discount_amount) <= 1);
+
 -- Constraint: whoever had an item had at least one unit
 alter table public.item_participants
   add constraint item_participants_units_positive check (units >= 1);

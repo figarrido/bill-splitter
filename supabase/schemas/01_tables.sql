@@ -37,13 +37,16 @@ create table if not exists public.bills (
 );
 
 -- Items: line items belonging to a bill, price in the smallest unit of the currency (for CLP, the peso)
+-- discount_percentage, discount_amount: one of them or none, off the whole line (price x quantity)
 create table if not exists public.items (
   item_id     uuid primary key default gen_random_uuid(),
   bill_id     uuid not null references public.bills(bill_id) on delete cascade,
   name        text not null,
   price integer not null default 0,
   quantity    integer not null default 1,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  discount_percentage integer,
+  discount_amount     integer
 );
 
 -- Participants: who was at the outing, known only by name
