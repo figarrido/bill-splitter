@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { getBillByCode } from '@/actions/bill';
-import { getParticipantsByBillId } from '@/actions/participant';
+import { getItemsWithAssigneesByBillId, getParticipantsByBillId } from '@/actions/participant';
 import BillEditor from '@/components/BillEditor';
 import PageShell from '@/components/PageShell';
 import { ErrorMessage } from '@/components/ui/message';
@@ -22,14 +22,19 @@ export default async function EditBillPage({ params }: EditBillPageProps) {
   if (!bill.ok) {
     redirect(`/b/${code}`);
   }
-  const [participants, t] = await Promise.all([getParticipantsByBillId(bill.data.bill_id), getDictionary()]);
-  if (!participants.ok) {
+  const { bill_id } = bill.data;
+  const [participants, items, t] = await Promise.all([
+    getParticipantsByBillId(bill_id),
+    getItemsWithAssigneesByBillId(bill_id),
+    getDictionary(),
+  ]);
+  if (!participants.ok || !items.ok) {
     return (
       <PageShell>
-        <ErrorMessage boxed>{t.errors[participants.error]}</ErrorMessage>
+        <ErrorMessage boxed>{t.errors.unexpected}</ErrorMessage>
       </PageShell>
     );
   }
 
-  return <BillEditor initialBill={bill.data} initialParticipants={participants.data} t={t} />;
+  return <BillEditor bill={bill.data} items={items.data} participants={participants.data} t={t} />;
 }

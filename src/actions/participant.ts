@@ -26,11 +26,12 @@ export async function getParticipantsByBillId(billId: string): Promise<ActionRes
 }
 
 /**
- * Adds a new participant to a bill.
+ * Adds a new participant to a bill, under the id the screen already uses for them.
+ * Safe to repeat when the answer to the first try was lost.
  * name is trimmed before insert; empty name is rejected.
  * Duplicate names within the same bill (unique_violation 23505) have their own error.
  */
-export async function addParticipant(billId: string, name: string): Promise<ActionResult<Participant>> {
+export async function addParticipant(billId: string, name: string, participantId: string): Promise<ActionResult<Participant>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
     return { ok: false, error: 'emptyParticipantName' };
@@ -39,7 +40,7 @@ export async function addParticipant(billId: string, name: string): Promise<Acti
     const supabase = await sessionClient();
     const result = await supabase
       .from('participants')
-      .insert({ bill_id: billId, name: trimmedName })
+      .upsert({ participant_id: participantId, bill_id: billId, name: trimmedName })
       .select()
       .single();
     if (result.error) {

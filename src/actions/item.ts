@@ -24,7 +24,8 @@ export async function getItemsByBillId(billId: string): Promise<ActionResult<Ite
 }
 
 /**
- * Adds a new item to a bill with the given name and price.
+ * Adds a new item to a bill with the given name and price, under the id the screen already uses for it.
+ * Safe to repeat when the answer to the first try was lost.
  * quantity defaults to 1 via the DB default.
  * name is trimmed before insert; empty name is rejected.
  */
@@ -32,6 +33,7 @@ export async function addItem(
   billId: string,
   name: string,
   price: number,
+  itemId: string,
 ): Promise<ActionResult<Item>> {
   const trimmedName = name.trim();
   if (!trimmedName) {
@@ -44,7 +46,7 @@ export async function addItem(
     const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('items')
-      .insert({ bill_id: billId, name: trimmedName, price })
+      .upsert({ item_id: itemId, bill_id: billId, name: trimmedName, price })
       .select()
       .single();
     if (error) {return failed(error);}
