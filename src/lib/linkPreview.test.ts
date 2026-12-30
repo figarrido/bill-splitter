@@ -25,7 +25,7 @@ it("gives a view link the bill's name, the fixed description, and its own addres
   expect(await billMetadata('t1')).toMatchObject({
     title: 'Cumple',
     description: 'Mira qué pediste y cuánto te toca pagar.',
-    openGraph: { title: 'Cumple', description: 'Mira qué pediste y cuánto te toca pagar.', url: '/bills/t1', locale: 'es_CL' },
+    openGraph: { title: 'Cumple', description: 'Mira qué pediste y cuánto te toca pagar.', url: '/b/t1', locale: 'es_CL' },
   });
 });
 

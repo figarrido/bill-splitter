@@ -4,16 +4,16 @@ import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
 interface CopyButtonProps {
-  shareToken: string;
+  code: string;
 }
 
-export default function CopyButton({ shareToken }: CopyButtonProps) {
+export default function CopyButton({ code }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(
-        `${window.location.origin}/bills/${shareToken}`,
+        `${window.location.origin}/b/${code}`,
       );
       setCopied(true);
       setTimeout(() => {

@@ -35,7 +35,7 @@ export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
     const result = session.ok ? await createBill(name.trim()) : session;
 
     if (result.ok) {
-      router.push(`/bills/${result.data.share_token}/edit`);
+      router.push(`/b/${result.data.code}/edit`);
     } else {
       setError(result.error);
       setLoading(false);

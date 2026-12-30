@@ -32,10 +32,10 @@ export const siteMetadata: Metadata = {
 };
 
 /** Everyone in the chat sees these tags and its servers keep them: of the bill, only the name. */
-export async function billMetadata(shareToken: string): Promise<Metadata> {
-  const bill = await readBill(shareToken);
+export async function billMetadata(code: string): Promise<Metadata> {
+  const bill = await readBill(code);
   if (!bill.ok) {
     return noIndex;
   }
-  return { ...card(bill.data.name, 'Mira qué pediste y cuánto te toca pagar.', `/bills/${shareToken}`), ...noIndex };
+  return { ...card(bill.data.name, 'Mira qué pediste y cuánto te toca pagar.', `/b/${code}`), ...noIndex };
 }

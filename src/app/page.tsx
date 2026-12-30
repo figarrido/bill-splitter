@@ -25,7 +25,7 @@ export default async function Home() {
             <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
               {bills.data.map((bill) => (
                 <li key={bill.bill_id}>
-                  <Link className="block px-4 py-3 text-zinc-900 hover:bg-zinc-50" href={`/bills/${bill.share_token}/edit`}>
+                  <Link className="block px-4 py-3 text-zinc-900 hover:bg-zinc-50" href={`/b/${bill.code}/edit`}>
                     {bill.name}
                   </Link>
                 </li>
