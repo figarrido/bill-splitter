@@ -36,8 +36,10 @@ export type ItemWithAssignees = Item & {
 export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
 /** A percentage, an amount or none. Missing while the database is behind the app. */
 export type Discount = Partial<Pick<Item, "discount_percentage" | "discount_amount">>;
+/** A bill's percentage can have a cap: the most it takes off. */
+export type BillDiscount = Partial<Pick<Bill, "discount_percentage" | "discount_amount" | "discount_cap">>;
 export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units"> & Discount;
-export interface BillView {
+export interface BillView extends BillDiscount {
   name: string;
   tip_percentage: number;
   is_organizer: boolean;
@@ -46,7 +48,7 @@ export interface BillView {
 }
 
 /** What `calculateShares` needs of a bill. */
-export type BillToSplit = Pick<BillView, "items" | "participants" | "tip_percentage">;
+export type BillToSplit = Pick<BillView, "items" | "participants" | "tip_percentage" | keyof BillDiscount>;
 
 /** What an item costs, or a participant's part of it: `cost` is `amount` less `discount`. */
 export interface ItemAmounts {
@@ -62,6 +64,7 @@ export interface ParticipantShare {
   items: ItemAmounts[];
   subtotal: number;
   itemDiscounts: number;
+  billDiscount: number;
   tip: number;
   share: number;
 }
@@ -72,6 +75,7 @@ export interface BillShares {
   items: ItemAmounts[];
   subtotal: number;
   itemDiscounts: number;
+  billDiscount: number;
   tip: number;
   total: number;
   hasUnassignedItems: boolean;
