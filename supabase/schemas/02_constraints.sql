@@ -25,6 +25,14 @@ alter table public.bills
   add constraint bills_discount_cap_nonneg check (discount_cap >= 0),
   add constraint bills_discount_cap_of_percentage check (discount_cap is null or discount_percentage is not null);
 
+-- Unique: what lets a bill's payer be one of its own participants
+create unique index if not exists participants_bill_id_participant_id_key on public.participants(bill_id, participant_id);
+
+-- Constraint: the payer is a participant of the same bill; removing them leaves the bill with no payer
+alter table public.bills
+  add constraint bills_payer_id_fkey foreign key (bill_id, payer_id)
+  references public.participants(bill_id, participant_id) on delete set null (payer_id);
+
 -- Constraint: whoever had an item had at least one unit
 alter table public.item_participants
   add constraint item_participants_units_positive check (units >= 1);

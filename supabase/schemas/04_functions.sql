@@ -8,6 +8,7 @@ as $$
     'name', b.name,
     'tip_percentage', b.tip_percentage,
     'discount_percentage', b.discount_percentage, 'discount_amount', b.discount_amount, 'discount_cap', b.discount_cap,
+    'payer_id', b.payer_id,
     'is_organizer', coalesce(b.organizer_id = (select auth.uid()), false),
     'participants', coalesce((
       select jsonb_agg(jsonb_build_object('participant_id', p.participant_id, 'name', p.name) order by p.created_at, p.participant_id)
