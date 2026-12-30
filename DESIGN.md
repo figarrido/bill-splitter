@@ -174,7 +174,10 @@ All three families are under the SIL Open Font License 1.1, on Google Fonts and 
 | Nunito | `--font-sans` | Interface and body. Round stroke ends, and figures of equal width by default |
 | Spline Sans Mono | `--font-mono` | Items, amounts and account numbers. The receipt face |
 
-- Load each as a variable font (no `weight`), with `subsets: ['latin']` and the `variable` option.
+- Nunito and Spline Sans Mono load as variable fonts (no `weight`); DynaPuff with `weight: '700'`, the only one used, which
+  is 16 KB lighter. All with `subsets: ['latin']` and the `variable` option.
+- Spline Sans Mono loads in `src/app/b/layout.tsx`, not on the home page, which has no amounts.
+- Use the text styles above through their classes in `globals.css`: `type-title`, `type-label`, `type-receipt`…
 - DynaPuff is for headings of 20px and up: page titles, the bill's name, empty states. Never in buttons, labels, inputs or amounts.
 - **The wordmark is a drawing, not DynaPuff text.** Use the image, with "Splitner" as its text alternative.
 - Every amount is in Spline Sans Mono, so columns of digits line up. An amount never wraps or gets cut; the name beside it wraps.
@@ -222,6 +225,9 @@ changes ("Guardando…"). Press looks like hover.
 `card` with a 2px `destructive` outline, filled on hover. A quiet action is a text link or an icon button of 44px or more.
 Labels name the action: "Copiar datos", never "OK". In Spanish, "cuenta" is the bill and also an
 account, so the button that starts a bill says "Dividir una cuenta", never "Crear cuenta".
+
+**Language switch.** At the bottom of the page, two quiet links: the current language in `label` with a check and no
+underline, so it doesn't compete with the pink button.
 
 **Participant picker.** Chips, 48px high, 8px apart, that wrap onto as many rows as needed: no sideways scrolling, no
 "more" button, no dropdown. A long name wraps inside its chip. Unselected: `card` with a 1px `input` border. Draw both borders
