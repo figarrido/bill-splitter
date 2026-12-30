@@ -1,6 +1,6 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { sessionClient } from '@/lib/supabase';
 
 import type { ActionResult, ItemWithAssignees, Participant } from '@/types/index';
 
@@ -9,6 +9,7 @@ import type { ActionResult, ItemWithAssignees, Participant } from '@/types/index
  */
 export async function getParticipantsByBillId(billId: string): Promise<ActionResult<Participant[]>> {
   try {
+    const supabase = await sessionClient();
     const result = await supabase
       .from('participants')
       .select()
@@ -34,6 +35,7 @@ export async function addParticipant(billId: string, name: string): Promise<Acti
     return { ok: false, error: 'Name cannot be empty' };
   }
   try {
+    const supabase = await sessionClient();
     const result = await supabase
       .from('participants')
       .insert({ bill_id: billId, name: trimmedName })
@@ -57,6 +59,7 @@ export async function addParticipant(billId: string, name: string): Promise<Acti
  */
 export async function deleteParticipant(participantId: string): Promise<ActionResult<null>> {
   try {
+    const supabase = await sessionClient();
     const result = await supabase.from('participants').delete().eq('participant_id', participantId);
     if (result.error) {
       return { ok: false, error: result.error.message };
@@ -76,6 +79,7 @@ export async function setAssignees(
   participantIds: string[],
 ): Promise<ActionResult<null>> {
   try {
+    const supabase = await sessionClient();
     const deleteResult = await supabase.from('item_participants').delete().eq('item_id', itemId);
     if (deleteResult.error) {
       return { ok: false, error: deleteResult.error.message };
@@ -105,6 +109,7 @@ export async function getItemsWithAssigneesByBillId(
   billId: string,
 ): Promise<ActionResult<ItemWithAssignees[]>> {
   try {
+    const supabase = await sessionClient();
     const itemsResult = await supabase
       .from('items')
       .select()

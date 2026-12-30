@@ -1,6 +1,6 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { sessionClient } from '@/lib/supabase';
 
 import type { ActionResult, Item } from '@/types/index';
 
@@ -9,6 +9,7 @@ import type { ActionResult, Item } from '@/types/index';
  */
 export async function getItemsByBillId(billId: string): Promise<ActionResult<Item[]>> {
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('items')
       .select()
@@ -39,6 +40,7 @@ export async function addItem(
     return { ok: false, error: 'Price must be a non-negative integer' };
   }
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('items')
       .insert({ bill_id: billId, name: trimmedName, price })
@@ -81,6 +83,7 @@ export async function updateItem(
     sanitized.quantity = patch.quantity;
   }
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('items')
       .update(sanitized)
@@ -100,6 +103,7 @@ export async function updateItem(
  */
 export async function deleteItem(itemId: string): Promise<ActionResult<null>> {
   try {
+    const supabase = await sessionClient();
     const { error } = await supabase.from('items').delete().eq('item_id', itemId);
     if (error) {return { ok: false, error: error.message };}
     return { ok: true, data: null };

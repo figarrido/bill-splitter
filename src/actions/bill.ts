@@ -1,15 +1,21 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { NO_SESSION } from '@/lib/messages';
+import { sessionClient, userId } from '@/lib/supabase';
 
 import type { ActionResult, Bill } from '@/types/index';
 
 /**
- * Creates a new bill with the given name.
- * share_token and tip_percentage use DB defaults.
+ * Creates a new bill with the given name, organized by the signed-in user.
+ * organizer_id, share_token and tip_percentage use DB defaults.
  */
 export async function createBill(name: string): Promise<ActionResult<Bill>> {
   try {
+    const supabase = await sessionClient();
+    // Without an organizer nobody could change the bill later
+    if (!(await userId(supabase))) {
+      return { ok: false, error: NO_SESSION };
+    }
     const { data, error } = await supabase
       .from('bills')
       .insert({ name })
@@ -27,11 +33,36 @@ export async function createBill(name: string): Promise<ActionResult<Bill>> {
 }
 
 /**
+ * Lists the bills the signed-in user organizes, newest first; none without a session.
+ */
+export async function getMyBills(): Promise<ActionResult<Bill[]>> {
+  try {
+    const supabase = await sessionClient();
+    const organizerId = await userId(supabase);
+    if (!organizerId) {
+      return { ok: true, data: [] };
+    }
+    const { data, error } = await supabase
+      .from('bills')
+      .select()
+      .eq('organizer_id', organizerId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/**
  * Fetches a bill by its share token (the URL-safe identifier).
  * Returns an error if no bill matches the token.
  */
 export async function getBillByShareToken(shareToken: string): Promise<ActionResult<Bill>> {
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('bills')
       .select()
@@ -62,6 +93,7 @@ export async function updateBillName(billId: string, name: string): Promise<Acti
   }
 
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('bills')
       .update({ name })
@@ -89,6 +121,7 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
   }
 
   try {
+    const supabase = await sessionClient();
     const { data, error } = await supabase
       .from('bills')
       .update({ tip_percentage: tipPercentage })
@@ -112,6 +145,7 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
  */
 export async function deleteBill(billId: string): Promise<ActionResult<null>> {
   try {
+    const supabase = await sessionClient();
     const { error } = await supabase
       .from('bills')
       .delete()

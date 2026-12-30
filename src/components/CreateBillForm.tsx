@@ -1,15 +1,23 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { createBill } from '@/actions/bill';
+import { signIn } from '@/lib/signIn';
 
-export default function CreateBillForm() {
+export default function CreateBillForm({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // On opening the app, so creating the bill doesn't wait for it
+  useEffect(() => {
+    if (!signedIn) {
+      void signIn();
+    }
+  }, [signedIn]);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,7 +30,8 @@ export default function CreateBillForm() {
     setError('');
     setLoading(true);
 
-    const result = await createBill(name.trim());
+    const session = signedIn ? { ok: true as const } : await signIn();
+    const result = session.ok ? await createBill(name.trim()) : session;
 
     if (result.ok) {
       router.push(`/bills/${result.data.share_token}/edit`);
