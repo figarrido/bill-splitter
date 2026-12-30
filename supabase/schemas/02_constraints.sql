@@ -17,6 +17,14 @@ alter table public.items
   add constraint items_discount_amount_nonneg check (discount_amount >= 0),
   add constraint items_discount_one_kind check (num_nonnulls(discount_percentage, discount_amount) <= 1);
 
+-- Constraint: the same for a bill's; only a percentage has a cap
+alter table public.bills
+  add constraint bills_discount_percentage_range check (discount_percentage between 0 and 100),
+  add constraint bills_discount_amount_nonneg check (discount_amount >= 0),
+  add constraint bills_discount_one_kind check (num_nonnulls(discount_percentage, discount_amount) <= 1),
+  add constraint bills_discount_cap_nonneg check (discount_cap >= 0),
+  add constraint bills_discount_cap_of_percentage check (discount_cap is null or discount_percentage is not null);
+
 -- Constraint: whoever had an item had at least one unit
 alter table public.item_participants
   add constraint item_participants_units_positive check (units >= 1);
