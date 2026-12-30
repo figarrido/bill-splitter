@@ -86,6 +86,10 @@ export async function getBillCode(shareToken: string): Promise<ActionResult<stri
     const supabase = await sessionClient();
     const { data, error } = await supabase.rpc('view_bill', { token: shareToken });
     if (error) {
+      // 22P02 = not a uuid
+      if (error.code === '22P02') {
+        return { ok: false, error: 'billNotFound' };
+      }
       return failed(error);
     }
     // Also when the database is still behind the app: browsers keep a permanent redirect, so never a wrong one

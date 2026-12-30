@@ -33,3 +33,11 @@ it('never redirects for good to a bill without a code, as while the database is 
   rpc.mockResolvedValue({ data: { name: 'Cumple' }, error: null });
   await expect(open()).rejects.toThrow('404');
 });
+
+it('says "not found" for a malformed token, but not when the database fails: that one can be tried again', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  rpc.mockResolvedValue({ data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } });
+  await expect(open()).rejects.toThrow('404');
+  rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'canceling statement' } });
+  await expect(open()).rejects.toThrow('unexpected');
+});

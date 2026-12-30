@@ -26,7 +26,10 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
 
   const [billResult, t] = await Promise.all([readBill(code), getDictionary()]);
   if (!billResult.ok) {
-    notFound();
+    if (billResult.error === 'billNotFound') {
+      notFound();
+    }
+    throw new Error(billResult.error);
   }
   const bill = billResult.data;
   const { participants, billDiscount: wholeDiscount, hasUnassignedItems } = calculateShares(bill);

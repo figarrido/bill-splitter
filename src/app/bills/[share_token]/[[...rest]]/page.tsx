@@ -15,7 +15,10 @@ export default async function OldAddress({ params }: OldAddressProps) {
   }
   const code = await getBillCode(share_token);
   if (!code.ok) {
-    notFound();
+    if (code.error === 'billNotFound') {
+      notFound();
+    }
+    throw new Error(code.error);
   }
   permanentRedirect(`/b/${code.data}${path}`);
 }
