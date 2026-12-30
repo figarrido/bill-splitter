@@ -2,6 +2,7 @@
 
 import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
+import { isValidDiscount } from '@/utils/calculations';
 
 import type { ActionResult, Discount, Item } from '@/types/index';
 
@@ -86,13 +87,12 @@ export async function updateItem(
     }
     sanitized.quantity = patch.quantity;
   }
-  for (const [field, max] of [['discount_percentage', 100], ['discount_amount', Infinity]] as const) {
-    const value = patch[field];
-    if (value !== undefined) {
-      if (value !== null && (!Number.isInteger(value) || value < 0 || value > max)) {
-        return { ok: false, error: 'invalidDiscount' };
-      }
-      sanitized[field] = value;
+  if (!isValidDiscount(patch)) {
+    return { ok: false, error: 'invalidDiscount' };
+  }
+  for (const field of ['discount_percentage', 'discount_amount'] as const) {
+    if (patch[field] !== undefined) {
+      sanitized[field] = patch[field];
     }
   }
   try {

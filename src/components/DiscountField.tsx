@@ -18,10 +18,12 @@ interface DiscountFieldProps {
   /** Always both, one of them or the two null. */
   onSave: (discount: Required<Discount>) => void;
   onRetry: () => void;
+  /** With it, a percentage can have a cap. */
+  cap?: { value?: number | null; error?: ErrorCode; onSave: (cap: number | null) => void };
 }
 
 /** A discount in % or in pesos. Empty is none. */
-export default function DiscountField({ id, discount: { discount_percentage, discount_amount }, error, t, onSave, onRetry }: DiscountFieldProps) {
+export default function DiscountField({ id, discount: { discount_percentage, discount_amount }, error, t, onSave, onRetry, cap }: DiscountFieldProps) {
   const [picked, setPicked] = useState<'%' | '$'>();
   const unit = picked ?? (discount_amount == null ? '%' : '$');
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -34,6 +36,15 @@ export default function DiscountField({ id, discount: { discount_percentage, dis
       onSave({ discount_percentage: unit === '%' ? value : null, discount_amount: unit === '$' ? value : null });
     },
   });
+
+  const capField = useField({
+    value: String(cap?.value ?? ''),
+    error: cap?.error,
+    check: () => undefined,
+    save: (text) => { cap?.onSave(Number(text) || null); },
+  });
+  // As soon as there is a percentage, so that "Siguiente" finds it
+  const showsCap = cap !== undefined && unit === '%' && Number(field.value) > 0 && Number(field.value) <= 100;
 
   function pick(next: '%' | '$') {
     setPicked(next);
@@ -66,6 +77,7 @@ export default function DiscountField({ id, discount: { discount_percentage, dis
             ref={fieldRef}
             aria-describedby={field.error ? `${id}-error` : undefined}
             aria-invalid={field.error !== undefined}
+            enterKeyHint={cap && !showsCap ? 'done' : 'next'}
             id={id}
             locale={t.locale}
             placeholder="0"
@@ -78,6 +90,26 @@ export default function DiscountField({ id, discount: { discount_percentage, dis
         </div>
       </div>
       <FieldError error={field.error} id={`${id}-error`} t={t} onRetry={onRetry} />
+      {showsCap ? (
+        <>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <label htmlFor={`${id}-cap`}>{t.discount.cap}</label>
+            <PriceInput
+              aria-describedby={capField.error ? `${id}-cap-error` : undefined}
+              aria-invalid={capField.error !== undefined}
+              enterKeyHint="done"
+              id={`${id}-cap`}
+              locale={t.locale}
+              placeholder="0"
+              value={capField.value}
+              onBlur={capField.onBlur}
+              onKeyDown={moveOnEnter}
+              onValueChange={capField.onValueChange}
+            />
+          </div>
+          <FieldError error={capField.error} id={`${id}-cap-error`} t={t} onRetry={onRetry} />
+        </>
+      ) : null}
     </div>
   );
 }

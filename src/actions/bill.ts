@@ -2,8 +2,9 @@
 
 import { failed } from '@/lib/failed';
 import { sessionClient, userId } from '@/lib/supabase';
+import { isValidDiscount } from '@/utils/calculations';
 
-import type { ActionResult, Bill, BillView } from '@/types/index';
+import type { ActionResult, Bill, BillDiscount, BillView } from '@/types/index';
 
 /**
  * Creates a new bill with the given name, organized by the signed-in user.
@@ -163,6 +164,34 @@ export async function updateBillTip(billId: string, tipPercentage: number): Prom
     const { data, error } = await supabase
       .from('bills')
       .update({ tip_percentage: tipPercentage })
+      .eq('bill_id', billId)
+      .select()
+      .single();
+
+    if (error) {
+      return failed(error);
+    }
+
+    return { ok: true, data };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/**
+ * Updates the discount of a bill identified by billId: only the fields given, null for none.
+ * A percentage (0 to 100) can have a cap; an amount can't, and there is one or the other.
+ */
+export async function updateBillDiscount(billId: string, patch: BillDiscount): Promise<ActionResult<Bill>> {
+  if (!isValidDiscount(patch)) {
+    return { ok: false, error: 'invalidDiscount' };
+  }
+
+  try {
+    const supabase = await sessionClient();
+    const { data, error } = await supabase
+      .from('bills')
+      .update(patch)
       .eq('bill_id', billId)
       .select()
       .single();

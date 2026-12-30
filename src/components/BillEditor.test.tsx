@@ -10,6 +10,7 @@ import type { Bill, ViewItem } from '@/types/index';
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
   updateBillTip: vi.fn(),
+  updateBillDiscount: vi.fn(),
   deleteBill: vi.fn(),
   addItem: vi.fn(),
   updateItem: vi.fn(),
@@ -229,6 +230,40 @@ it('takes a discount in % or in pesos under the item, and shows it once the item
   type('');
   enter();
   expect(screen.queryByText(/−\$/)).not.toBeInTheDocument();
+});
+
+it('takes a discount for the whole bill, with a cap when it is a percentage', async () => {
+  edit([{ ...schop, price: 50000, assignee_ids: ['ana'] }]);
+  expect(screen.queryByLabelText('Descuento')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar descuento' }));
+  expect(focused()).toBe(screen.getByLabelText('Descuento'));
+  expect(screen.queryByLabelText('Tope (opcional)')).not.toBeInTheDocument();
+  type('30');
+  enter();
+  expect(focused()).toBe(screen.getByLabelText('Tope (opcional)'));
+  expect(screen.getByText('−$15.000')).toBeInTheDocument();
+  type('10000');
+  enter();
+  expect(document.body).toHaveFocus();
+  expect(screen.getByText('−$10.000')).toBeInTheDocument();
+  // 50.000 + 5.000 of tip - 10.000
+  expect(screen.getByText('$45.000')).toBeInTheDocument();
+  await waitFor(() => { expect(actions.updateBillDiscount).toHaveBeenLastCalledWith(bill.bill_id, expect.objectContaining({ discount_cap: 10000 })); });
+
+  // Emptied, nothing is left of it, and the field stays while the page is open
+  screen.getByLabelText('Descuento').focus();
+  type('');
+  enter();
+  await waitFor(() => { expect(actions.updateBillDiscount).toHaveBeenLastCalledWith(bill.bill_id, { discount_percentage: null, discount_cap: null }); });
+  expect(screen.queryByLabelText('Tope (opcional)')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Descuento')).toBeInTheDocument();
+});
+
+it('shows the discount a bill already has', () => {
+  Object.assign(bill, { discount_percentage: null, discount_amount: 5000, discount_cap: null });
+  edit([schop]);
+  expect(screen.getByLabelText('Descuento')).toHaveValue('5.000');
+  expect(screen.getByRole('button', { name: 'Descuento en pesos', pressed: true })).toBeInTheDocument();
 });
 
 it('assigns with one tap per participant, and warns until every item has somebody', async () => {
