@@ -1,10 +1,13 @@
 'use client';
 
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { getItemsWithAssigneesByBillId, setAssignees } from '@/actions/participant';
+import Chip from '@/components/ui/chip';
+import Input from '@/components/ui/input';
+import { ErrorMessage } from '@/components/ui/message';
 import { type Dictionary } from '@/dictionaries/es';
 import { type ActionResult, type ErrorCode, type ItemWithAssignees, type Participant } from '@/types/index';
 import { calculateShares, formatCurrency } from '@/utils/calculations';
@@ -137,7 +140,7 @@ export default function ItemList({
           ),
         );
         const rowEl = rowRefs.current.get(dup.item_id);
-        rowEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        rowEl?.scrollIntoView({ block: 'nearest' });
         setFlashingId(dup.item_id);
         setTimeout(() => {
           setFlashingId(null);
@@ -221,19 +224,18 @@ export default function ItemList({
   }
 
   if (loading) {
-    return <p className="text-sm text-zinc-500">{t.items.loading}</p>;
+    return <p className="text-muted-foreground">{t.items.loading}</p>;
   }
 
   return (
     <div>
-      <table className="w-full text-sm">
+      <table className="w-full">
         <thead>
-          <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-            <th className="pb-2 pr-2 font-medium">{t.items.item}</th>
-            <th className="pb-2 pr-3 w-24 sm:w-28 text-right font-medium">{t.items.price}</th>
-            <th className="pb-2 pr-2 text-center font-medium">{t.items.quantity}</th>
-            <th className="pb-2 w-8" />
-            {participants.length > 0 && <th className="pb-2 w-4" />}
+          <tr className="type-small border-b border-dashed border-input text-left text-muted-foreground">
+            <th className="pb-2 pr-2">{t.items.item}</th>
+            <th className="pb-2 pr-3 w-22 sm:w-28 text-right">{t.items.price}</th>
+            <th className="pb-2 pr-2 text-center">{t.items.quantity}</th>
+            <td className="pb-2 w-8" />
           </tr>
         </thead>
         <tbody>
@@ -249,14 +251,15 @@ export default function ItemList({
                 }}
                 className={
                   flashingId === item.item_id
-                    ? 'bg-yellow-100 transition-colors'
+                    ? 'bg-accent'
                     : ''
                 }
               >
                 {/* Name */}
                 <td className="py-1 pr-2">
-                  <input
-                    className="w-full rounded border border-transparent px-1 py-0.5 text-base text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                  <Input
+                    aria-label={t.items.item}
+                    className="px-2"
                     defaultValue={item.name}
                     type="text"
                     onBlur={(e) => {
@@ -266,9 +269,10 @@ export default function ItemList({
                 </td>
 
                 {/* Price */}
-                <td className="py-1 pr-2 w-24 sm:w-28">
-                  <input
-                    className="w-full rounded border border-transparent px-1 py-0.5 text-right text-base text-zinc-900 focus:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                <td className="py-1 pr-2 w-22 sm:w-28">
+                  <Input
+                    aria-label={t.items.price}
+                    className="type-money-input px-2 text-right"
                     defaultValue={item.price}
                     min={0}
                     step={1}
@@ -284,19 +288,20 @@ export default function ItemList({
 
                 {/* Quantity controls */}
                 <td className="py-1 pr-2">
-                  <div className="flex items-center justify-center gap-1">
+                  <div className="flex items-center justify-center">
                     <button
                       aria-label={t.items.decrease}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-zinc-300 text-zinc-600 hover:bg-zinc-100"
+                      className="flex h-12 w-6 items-center justify-center rounded-sm transition-colors duration-150 ease-out hover:bg-accent active:bg-accent"
                       type="button"
                       onClick={() => {
                         void handleDecrementQuantity(item);
                       }}
                     >
-                      <Minus size={12} />
+                      <Minus aria-hidden size={20} />
                     </button>
-                    <input
-                      className="w-10 rounded border border-zinc-300 px-1 py-0.5 text-center text-base text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                    <Input
+                      aria-label={t.items.quantity}
+                      className="type-money-input w-10 px-1 text-center"
                       min={1}
                       step={1}
                       type="number"
@@ -320,13 +325,13 @@ export default function ItemList({
                     />
                     <button
                       aria-label={t.items.increase}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-zinc-300 text-zinc-600 hover:bg-zinc-100"
+                      className="flex h-12 w-6 items-center justify-center rounded-sm transition-colors duration-150 ease-out hover:bg-accent active:bg-accent"
                       type="button"
                       onClick={() => {
                         void handleUpdateItemQuantity(item, item.quantity + 1);
                       }}
                     >
-                      <Plus size={12} />
+                      <Plus aria-hidden size={20} />
                     </button>
                   </div>
                 </td>
@@ -335,48 +340,36 @@ export default function ItemList({
                 <td className="py-1 text-right">
                   <button
                     aria-label={t.items.delete}
-                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-red-500"
+                    className="flex h-12 w-6 items-center justify-center rounded-sm transition-colors duration-150 ease-out hover:bg-accent hover:text-destructive active:bg-accent"
                     type="button"
                     onClick={() => {
                       void handleDeleteItem(item);
                     }}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 aria-hidden size={20} />
                   </button>
                 </td>
-
-                {/* Unassigned indicator — only shown when participants exist */}
-                {participants.length > 0 && (
-                  <td className="py-1 pl-1 w-4">
-                    {item.assignee_ids.length === 0 && (
-                      <span
-                        aria-label={t.items.unassigned}
-                        className="inline-block h-2 w-2 rounded-full bg-orange-400"
-                        title={t.items.unassigned}
-                      />
-                    )}
-                  </td>
-                )}
               </tr>
 
               {/* Chips sub-row — only shown when participants exist */}
               {participants.length > 0 && (
                 <tr>
-                  <td className="pb-2 pt-0" colSpan={5}>
-                    <div className="flex flex-wrap gap-1 pl-1">
+                  <td className="pb-2 pt-0" colSpan={4}>
+                    {item.assignee_ids.length === 0 ? (
+                      <p className="type-small flex items-center gap-2 pt-1">
+                        <TriangleAlert aria-hidden size={20} />
+                        {t.items.unassigned}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2 pt-1 pb-2">
                       {participants.map((participant) => (
-                        <button
+                        <Chip
                           key={participant.participant_id}
-                          className={
-                            item.assignee_ids.includes(participant.participant_id)
-                              ? 'rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-white'
-                              : 'rounded-full border border-zinc-300 px-2 py-0.5 text-xs text-zinc-600 hover:border-zinc-500'
-                          }
-                          type="button"
+                          pressed={item.assignee_ids.includes(participant.participant_id)}
                           onClick={() => void handleChipToggle(item.item_id, participant.participant_id)}
                         >
                           {participant.name}
-                        </button>
+                        </Chip>
                       ))}
                     </div>
                   </td>
@@ -386,11 +379,12 @@ export default function ItemList({
           ))}
 
           {/* Add-item row */}
-          <tr className="border-t border-zinc-100">
+          <tr className="border-t border-dashed border-input">
             <td className="pt-2 pr-2">
-              <input
+              <Input
                 ref={newNameRef}
-                className="w-full rounded border border-zinc-300 px-2 py-1 text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                aria-label={t.items.item}
+                className="px-2"
                 placeholder={t.items.item}
                 type="text"
                 value={newName}
@@ -405,9 +399,10 @@ export default function ItemList({
                 }}
               />
             </td>
-            <td className="pt-2 pr-2 w-24 sm:w-28">
-              <input
-                className="w-full rounded border border-zinc-300 px-2 py-1 text-right text-base text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+            <td className="pt-2 pr-2 w-22 sm:w-28">
+              <Input
+                aria-label={t.items.price}
+                className="type-money-input px-2 text-right"
                 min={0}
                 placeholder="0"
                 step={1}
@@ -427,27 +422,29 @@ export default function ItemList({
             </td>
             <td className="pt-2 pr-2" />
             <td className="pt-2" />
-            {participants.length > 0 && <td className="pt-2" />}
           </tr>
         </tbody>
       </table>
 
       {error ? (
-        <p className="sticky bottom-14 mt-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-          {t.errors[error]}
-        </p>
+        <ErrorMessage boxed className="sticky bottom-24 mt-2">{t.errors[error]}</ErrorMessage>
       ) : null}
 
       {/* Sticky footer — hidden when no items */}
       {items.length > 0 ? (
-        <footer className="fixed bottom-0 left-0 right-0 border-t border-zinc-200 bg-white px-4 py-3">
-          <div className="mx-auto flex max-w-2xl justify-between text-sm text-zinc-700">
-            <span>{t.items.subtotal}: {formatCurrency(subtotal, t.locale)}</span>
-            <span>
-              {t.items.tip} ({tipPercentage}%): {formatCurrency(tip, t.locale)}
-            </span>
-            <span>{t.items.total}: {formatCurrency(total, t.locale)}</span>
-          </div>
+        <footer className="fixed right-0 bottom-0 left-0 bg-foreground px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-background">
+          <dl className="mx-auto flex max-w-edit justify-between gap-4">
+            {[
+              [t.items.subtotal, subtotal],
+              [`${t.items.tip} (${tipPercentage}%)`, tip],
+              [t.items.total, total],
+            ].map(([label, amount]) => (
+              <div key={label}>
+                <dt className="type-small text-bar-muted">{label}</dt>
+                <dd className="type-receipt-strong">{formatCurrency(Number(amount), t.locale)}</dd>
+              </div>
+            ))}
+          </dl>
         </footer>
       ) : null}
     </div>
