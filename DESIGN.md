@@ -250,6 +250,8 @@ with no outline; below 360px wide it loses its icon so both still fit. Then, onl
 
 **Edit screen.** Two moments, picked with two chips under the bill's name: "La cuenta" writes down what the paper says
 (participants, then items, then the tip), "Quién pidió qué" assigns it, with the participant picker under every item.
+- Who paid is a quiet "¿Quién pagó?" under the participants. It opens the names as chips, one at a time, with "Nadie todavía"
+  last; once picked it closes and says "Pagó Beto".
 - An item is one row: name, price and "×2", its quantity. Tapping the quantity opens what else an item has, under its row:
   minus and plus, its discount, and deleting. Once it has a discount, a `small` line under the row says how much. What applies to the whole bill goes with the subtotal and the tip: its
   discount is a quiet "Agregar descuento" until somebody asks for it. A percentage then shows "Tope (opcional)" under it.
@@ -269,8 +271,8 @@ right-aligned, `inputMode="numeric"`, a fixed `$` at the left, whole pesos, grou
 A discount: the word at the left, then two chips, % and $, and the field with its unit inside; changing the unit keeps the number.
 Quantity and units: a number between two 48px buttons, minus and plus. An error goes under its field.
 
-**Warnings.** A `warning` box where the problem is, triangle first, in ink: "2 ítems sin asignar. Los totales están
-incompletos." On the edit screen each such item also says "Sin asignar" with the triangle.
+**Warnings.** A `warning` box where the problem is, triangle first, in ink: "2 ítems sin asignar. Falta repartir
+$5.439, propina incluida." On the edit screen each such item also says "Sin asignar" with the triangle.
 
 **Empty states.** A `heading` that says what will be here, one sentence, and the button that fills it.
 

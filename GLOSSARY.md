@@ -43,12 +43,16 @@ Whoever created the bill; the only one who can change it.
 _Avoid_: Owner, admin, creator, host
 
 **Payer**:
-The participant who paid the venue for the whole bill; every other participant owes their share to the payer. Usually, but not necessarily, the organizer.
+The participant who paid the venue for the whole bill; every other participant owes their share to the payer, who takes the pesos that rounding the shares leaves. Usually, but not necessarily, the organizer.
 _Avoid_: Host, lender, creditor
 
 **Share**:
 The amount one participant owes the payer for a bill: their part of each item they had, less their part of discounts, plus their part of the tip.
 _Avoid_: Balance, debt, portion
+
+**Pending amount**:
+What unassigned items cost, less their part of the bill discount, plus their part of the tip. It is in nobody's share: the shares plus the pending amount are the bill's total.
+_Avoid_: Remainder, missing amount, balance
 
 **Settled**:
 A participant whose share has been marked as paid back to the payer.
