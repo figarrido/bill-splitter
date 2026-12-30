@@ -37,13 +37,25 @@ export interface BillView {
   items: ViewItem[];
 }
 
-/**
- * Per-participant total computed by the calculation layer.
- * `total` is the sum of that participant's share of each assigned item.
- */
-export interface ParticipantTotal {
+/** What `calculateShares` needs of a bill. */
+export type BillToSplit = Pick<BillView, "items" | "participants" | "tip_percentage">;
+
+/** One participant's amounts. `items` holds their part of each item they had; `subtotal` is the sum of those parts. */
+export interface ParticipantShare {
   participant: ViewParticipant;
+  items: { item_id: string; amount: number }[];
+  subtotal: number;
+  tip: number;
+  share: number;
+}
+
+/** Every amount of a bill. `participants` keeps the bill's order. */
+export interface BillShares {
+  participants: ParticipantShare[];
+  subtotal: number;
+  tip: number;
   total: number;
+  hasUnassignedItems: boolean;
 }
 
 // ---------------------------------------------------------------------------

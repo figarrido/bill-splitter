@@ -276,7 +276,7 @@ export default function BillEditor({ initialBill, initialParticipants }: BillEdi
             billId={bill.bill_id}
             participants={participants}
             tipPercentage={tipValue}
-            onUnassignedChange={(count) => { setHasUnassignedItems(count > 0); }}
+            onUnassignedChange={setHasUnassignedItems}
           />
         </div>
 

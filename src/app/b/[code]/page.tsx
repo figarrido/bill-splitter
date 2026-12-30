@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import CopyButton from '@/components/CopyButton';
 import { billMetadata, readBill } from '@/lib/linkPreview';
-import { calculateParticipantSubtotals, calculateTipShares, formatCurrency } from '@/utils/calculations';
+import { calculateShares, formatCurrency } from '@/utils/calculations';
 
 import type { Metadata } from 'next';
 
@@ -23,20 +23,7 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
     notFound();
   }
   const bill = billResult.data;
-  const { items, participants } = bill;
-
-  const billSubtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const tipAmount = Math.round((bill.tip_percentage / 100) * billSubtotal);
-  const participantSubtotals = calculateParticipantSubtotals(items, participants);
-  const tipShares = calculateTipShares(participantSubtotals, billSubtotal, tipAmount);
-  const hasUnassignedItems = items.some((i) => i.assignee_ids.length === 0);
-
-  const rows = participantSubtotals.map((pt, i) => ({
-    participant: pt.participant,
-    subtotal: pt.total,
-    tipShare: tipShares[i]?.total ?? 0,
-    total: pt.total + (tipShares[i]?.total ?? 0),
-  }));
+  const { participants, hasUnassignedItems } = calculateShares(bill);
 
   return (
     <div className="min-h-screen bg-zinc-50 px-4 py-8">
@@ -74,29 +61,29 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
         ) : null}
 
         {/* Per-participant cards */}
-        {rows.length === 0 ? (
+        {participants.length === 0 ? (
           <div className="rounded border border-zinc-200 bg-white p-4">
             <p className="text-sm text-zinc-500">No participants added yet.</p>
           </div>
         ) : (
-          rows.map((row) => (
+          participants.map(({ participant, subtotal, tip, share }) => (
             <div
-              key={row.participant.participant_id}
+              key={participant.participant_id}
               className="rounded border border-zinc-200 bg-white p-4"
             >
-              <p className="font-medium text-zinc-900">{row.participant.name}</p>
+              <p className="font-medium text-zinc-900">{participant.name}</p>
               <div className="mt-2 space-y-1 text-sm">
                 <div className="flex justify-between text-zinc-600">
                   <span>Subtotal</span>
-                  <span>{formatCurrency(row.subtotal)}</span>
+                  <span>{formatCurrency(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-600">
                   <span>Tip share</span>
-                  <span>{formatCurrency(row.tipShare)}</span>
+                  <span>{formatCurrency(tip)}</span>
                 </div>
                 <div className="mt-1 flex justify-between border-t border-zinc-100 pt-1 font-semibold text-zinc-900">
                   <span>Total</span>
-                  <span>{formatCurrency(row.total)}</span>
+                  <span>{formatCurrency(share)}</span>
                 </div>
               </div>
             </div>
