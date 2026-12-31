@@ -62,6 +62,7 @@ create table if not exists public.items (
 -- payment_link and transfer_*: how to pay this participant back, all optional. Personal data: view_bill gives only the payer's.
 -- They are the participant's, not the bill's, so they never show under another payer's name, and go when the participant does.
 -- transfer_rut: digits, a hyphen and the check digit; transfer_account_number: text, because its leading zeros matter
+-- settled_amount: their share when the organizer marked them as settled; null for not settled
 create table if not exists public.participants (
   participant_id  uuid primary key default gen_random_uuid(),
   bill_id    uuid not null references public.bills(bill_id) on delete cascade,
@@ -73,7 +74,8 @@ create table if not exists public.participants (
   transfer_bank           text,
   transfer_account_type   text,
   transfer_account_number text,
-  transfer_email          text
+  transfer_email          text,
+  settled_amount integer
 );
 
 -- Item-participants junction: which participants share an item, how many units each had (1 unless it is split by units)

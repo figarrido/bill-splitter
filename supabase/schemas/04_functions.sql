@@ -19,7 +19,7 @@ as $$
     ),
     'is_organizer', coalesce(b.organizer_id = (select auth.uid()), false),
     'participants', coalesce((
-      select jsonb_agg(jsonb_build_object('participant_id', p.participant_id, 'name', p.name) order by p.created_at, p.participant_id)
+      select jsonb_agg(jsonb_build_object('participant_id', p.participant_id, 'name', p.name, 'settled_amount', p.settled_amount) order by p.created_at, p.participant_id)
       from public.participants p where p.bill_id = b.bill_id
     ), '[]'),
     'items', coalesce((
