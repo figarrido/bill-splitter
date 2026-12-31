@@ -9,6 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh }
 vi.mock('@/actions/bill', () => ({ createBill: vi.fn(), getMyBills }));
 vi.mock('@/lib/supabase', () => ({ sessionClient: () => Promise.resolve({}), userId }));
 vi.mock('@/lib/signIn', () => ({ signIn }));
+vi.stubGlobal('IntersectionObserver', class { observe() { /* always in sight */ } disconnect() { /* nothing to stop */ } });
 
 beforeEach(() => {
   vi.resetAllMocks();
