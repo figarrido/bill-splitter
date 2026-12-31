@@ -43,8 +43,8 @@ export default function AssignList({ bill, amounts, store, t, onWrite }: AssignL
             item={item}
             participants={bill.participants}
             t={t}
+            onAssign={(change) => { store.assign(item.item_id, change); }}
             onRetry={store.retry}
-            onSetUnits={(units) => { store.setUnits(item.item_id, units); }}
             onToggle={(participantId) => { store.toggleAssignee(item.item_id, participantId); }}
           />
         ))}

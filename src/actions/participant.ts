@@ -2,10 +2,10 @@
 
 import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
-import { unitsOf } from '@/utils/calculations';
 import { PAYMENT_FIELDS, readPaymentField } from '@/utils/payment';
+import { splitOf, unitsOf } from '@/utils/split';
 
-import type { ActionResult, ItemWithAssignees, Participant, PaymentDetails, Units } from '@/types/index';
+import type { ActionResult, Assignment, ItemWithAssignees, Participant, PaymentDetails, Split } from '@/types/index';
 
 /**
  * Fetches all participants for a bill, ordered by creation time (oldest first).
@@ -111,42 +111,19 @@ export async function deleteParticipant(participantId: string): Promise<ActionRe
 }
 
 /**
- * Replaces who had an item, and their units, in one database function: a failure leaves the previous ones.
+ * Replaces who had an item and how it is split, in one database function: a failure leaves what was there.
  */
-export async function setAssignees(
-  itemId: string,
-  participantIds: string[],
-  units: Units,
-): Promise<ActionResult<null>> {
+export async function setAssignees(itemId: string, { assignee_ids, units, split = 'equal', portions = {} }: Assignment): Promise<ActionResult<null>> {
   try {
     const supabase = await sessionClient();
-    const saved = await supabase.rpc('set_item_participants', {
-      item: itemId,
-      participant_ids: participantIds,
-      units: participantIds.map((id) => unitsOf({ units }, id)),
-    });
-    if (!saved.error) {
-      return { ok: true, data: null };
+    const had = { item: itemId, participant_ids: assignee_ids, units: assignee_ids.map((id) => unitsOf({ units }, id)) };
+    let saved = await supabase.rpc('set_item_participants', { ...had, split, portions });
+    // PGRST202 = no such function: for the minute a deploy takes, the database can be behind the app. The one before
+    // takes only what units can say; anything else is not saved, so that it can be tried again.
+    if (saved.error?.code === 'PGRST202' && split === splitOf({ assignee_ids, units })) {
+      saved = await supabase.rpc('set_item_participants', had);
     }
-    // PGRST202 = no such function: for the minute a deploy takes, the database can be behind the app
-    if (saved.error.code !== 'PGRST202' || Object.keys(units).length > 0) {
-      return failed(saved.error);
-    }
-    const deleteResult = await supabase.from('item_participants').delete().eq('item_id', itemId);
-    if (deleteResult.error) {
-      return failed(deleteResult.error);
-    }
-
-    if (participantIds.length > 0) {
-      const insertResult = await supabase
-        .from('item_participants')
-        .insert(participantIds.map((pid) => ({ item_id: itemId, participant_id: pid })));
-      if (insertResult.error) {
-        return failed(insertResult.error);
-      }
-    }
-
-    return { ok: true, data: null };
+    return saved.error ? failed(saved.error) : { ok: true, data: null };
   } catch (err) {
     return failed(err);
   }
@@ -188,13 +165,17 @@ export async function getItemsWithAssigneesByBillId(
     }
 
     const assignments = assignmentsResult.data;
-    const assigneeMap = new Map<string, { assignee_ids: string[]; units: Units }>();
+    const none = (): Required<Omit<Assignment, 'split'>> => ({ assignee_ids: [], units: {}, portions: {} });
+    const assigneeMap = new Map<string, ReturnType<typeof none>>();
     for (const row of assignments) {
-      const had = assigneeMap.get(row.item_id) ?? { assignee_ids: [], units: {} };
+      const had = assigneeMap.get(row.item_id) ?? none();
       assigneeMap.set(row.item_id, had);
       had.assignee_ids.push(row.participant_id);
       if (row.units !== 1) {
         had.units[row.participant_id] = row.units;
+      }
+      if (row.portions) {
+        had.portions[row.participant_id] = row.portions;
       }
     }
 
@@ -202,7 +183,9 @@ export async function getItemsWithAssigneesByBillId(
       ok: true,
       data: items.map((item) => ({
         ...item,
-        ...(assigneeMap.get(item.item_id) ?? { assignee_ids: [], units: {} }),
+        // The database takes no other
+        split: item.split as Split,
+        ...(assigneeMap.get(item.item_id) ?? none()),
       })),
     };
   } catch (err) {

@@ -2,6 +2,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createBillStore } from './billStore';
 
+import type { Assignment } from '@/types/index';
+
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
   updateBillTip: vi.fn(),
@@ -22,7 +24,7 @@ vi.mock('@/actions/participant', () => actions);
 const ok = { ok: true, data: null };
 const failure = { ok: false, error: 'unexpected' };
 const ana = { participant_id: 'ana', name: 'Ana' };
-const schop = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: ['ana'], units: {} };
+const schop = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: ['ana'], units: {}, split: 'equal' as const, portions: {} };
 
 /** An action that answers only when told to. */
 function slow(action: ReturnType<typeof vi.fn>) {
@@ -42,7 +44,7 @@ it('shows a new item at once, and saves what was done to it before the server an
   const bill = store();
   const answer = slow(actions.addItem);
   const id = bill.addItem('Pisco sour', 5000);
-  expect(bill.getState().items.at(-1)).toEqual({ item_id: id, name: 'Pisco sour', price: 5000, quantity: 1, assignee_ids: [], units: {} });
+  expect(bill.getState().items.at(-1)).toEqual({ item_id: id, name: 'Pisco sour', price: 5000, quantity: 1, assignee_ids: [], units: {}, split: 'equal', portions: {} });
 
   await vi.waitFor(() => { expect(actions.addItem).toHaveBeenCalledWith('b1', 'Pisco sour', 5000, id); });
   bill.editItem(id, { name: 'Pisco sour catedral' });
@@ -53,7 +55,7 @@ it('shows a new item at once, and saves what was done to it before the server an
   answer();
   await bill.settled();
   expect(actions.updateItem.mock.calls).toEqual([[id, { name: 'Pisco sour catedral' }]]);
-  expect(actions.setAssignees.mock.calls).toEqual([[id, ['ana'], {}]]);
+  expect(actions.setAssignees.mock.calls).toEqual([[id, { assignee_ids: ['ana'], units: {}, split: 'equal', portions: {} }]]);
   expect(bill.getState().errors).toEqual({});
 });
 
@@ -165,7 +167,7 @@ it('assigns a participant the server has not saved yet', async () => {
   bill.toggleAssignee('schop', benja);
   await bill.settled();
   expect(actions.addParticipant).toHaveBeenCalledWith('b1', 'Benja', benja);
-  expect(actions.setAssignees).toHaveBeenCalledWith('schop', ['ana', benja], {});
+  expect(actions.setAssignees).toHaveBeenCalledWith('schop', { assignee_ids: ['ana', benja], units: {}, split: 'equal', portions: {} });
   expect(actions.addParticipant.mock.invocationCallOrder[0]).toBeLessThan(actions.setAssignees.mock.invocationCallOrder[0]);
 });
 
@@ -198,38 +200,81 @@ it('saves the name and the tip apart: one can fail alone', async () => {
   expect(bill.getState().errors).toEqual({});
 });
 
-it('saves units with who had the item, and only when they change', async () => {
+const equal = { split: 'equal', assignee_ids: ['ana'], units: {}, portions: {} } as const;
+
+it('saves how an item is split with who had it, in one call, and only when it changes', async () => {
   const bill = store();
-  bill.setUnits('schop', { ana: 2 });
-  expect(bill.getState().items[0].units).toEqual({ ana: 2 });
+  // One of three is not the same as all of it, with the same units
+  bill.assign('schop', { split: 'units' });
+  await bill.settled();
+  bill.assign('schop', { units: { ana: 2 } });
   await bill.settled();
   bill.editItem('schop', { price: 4000 });
-  bill.setUnits('schop', { ana: 1 });
+  bill.assign('schop', { units: { ana: 1 } });
   expect(bill.getState().items[0].units).toEqual({});
   await bill.settled();
-  expect(actions.setAssignees.mock.calls).toEqual([['schop', ['ana'], { ana: 2 }], ['schop', ['ana'], {}]]);
+  bill.assign('schop', { split: 'portions', units: {}, portions: { ana: [2] } });
+  await bill.settled();
+  bill.assign('schop', { portions: { ana: [1, 2] } });
+  await bill.settled();
+  bill.assign('schop', {});
+  await bill.settled();
+  expect(actions.setAssignees.mock.calls).toEqual([
+    ['schop', { ...equal, split: 'units' }],
+    ['schop', { ...equal, split: 'units', units: { ana: 2 } }],
+    ['schop', { ...equal, split: 'units' }],
+    ['schop', { ...equal, split: 'portions', portions: { ana: [2] } }],
+    ['schop', { ...equal, split: 'portions', portions: { ana: [1, 2] } }],
+  ]);
+});
+
+it('keeps who had what when the quantity changes', async () => {
+  const bill = store();
+  bill.assign('schop', { split: 'portions', portions: { ana: [1, 3] } });
+  await bill.settled();
+  actions.setAssignees.mockClear();
+  bill.editItem('schop', { quantity: 3 });
+  bill.editItem('schop', { quantity: 1 });
+  await bill.settled();
+  expect(bill.getState().items[0]).toMatchObject({ quantity: 1, portions: { ana: [1, 3] } });
+  expect(actions.setAssignees).not.toHaveBeenCalled();
 });
 
 it('forgets the units of somebody taken off the item', async () => {
   const bill = store();
-  bill.setUnits('schop', { ana: 3 });
+  bill.assign('schop', { split: 'units', units: { ana: 3 } });
   await bill.settled();
   bill.toggleAssignee('schop', 'ana');
   bill.toggleAssignee('schop', 'ana');
   expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], units: {} });
   await bill.settled();
-  expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana'], {});
+  expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', { ...equal, split: 'units' });
 });
 
-it('brings back units with a participant that could not be removed, and saves them again on retry', async () => {
+it.each<Partial<Assignment>>([{ split: 'units', units: { ana: 2 } }, { split: 'portions', portions: { ana: [1, 2] } }])(
+  'brings back what a participant that could not be removed had by $split',
+  async (had) => {
+    const bill = store();
+    bill.assign('schop', had);
+    await bill.settled();
+    actions.deleteParticipant.mockResolvedValueOnce(failure);
+    bill.removeParticipant('ana');
+    expect(bill.getState().items[0]).toMatchObject({ assignee_ids: [], units: {}, portions: {} });
+    await bill.settled();
+    expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], ...had });
+  },
+);
+
+it('sends it all again on retry when it could not be saved', async () => {
   const bill = store();
-  bill.setUnits('schop', { ana: 2 });
+  actions.setAssignees.mockResolvedValueOnce(failure);
+  bill.assign('schop', { split: 'units', units: { ana: 2 } });
   await bill.settled();
-  actions.deleteParticipant.mockResolvedValueOnce(failure);
-  bill.removeParticipant('ana');
-  expect(bill.getState().items[0].units).toEqual({});
+  expect(bill.getState().errors).toEqual({ 'schop.assignee_ids': 'notSaved' });
+  bill.retry();
   await bill.settled();
-  expect(bill.getState().items[0]).toMatchObject({ assignee_ids: ['ana'], units: { ana: 2 } });
+  expect(bill.getState().errors).toEqual({});
+  expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', { ...equal, split: 'units', units: { ana: 2 } });
 });
 
 it('saves both kinds of an item discount together, and clears it', async () => {
