@@ -21,7 +21,7 @@ function card(title: string, description: string, url: string): Metadata {
       siteName: 'Splitner',
       locale: 'es_CL',
       type: 'website',
-      images: [{ url: '/brand/link-preview.png', width: 1200, height: 630, type: 'image/png', alt: 'Splitner' }],
+      images: [{ url: '/brand/link-preview-2.png', width: 1200, height: 630, type: 'image/png', alt: 'Splitner' }],
     },
   };
 }

@@ -342,7 +342,7 @@ another participant is picked. With `prefers-reduced-motion: reduce`, nothing mo
 | Empty states: no bills yet, bill not found | no | yes, one drawing, up to 200px high |
 | View link's header | yes | yes, small: the whole header is at most 96px high, so the chips show without scrolling; on a narrow phone it shrinks |
 | Edit screen and every form, including one with no items yet | no | no |
-| Preview card of a shared link (`public/brand/link-preview.png`) | yes | yes, one drawing |
+| Preview card of a shared link (`public/brand/link-preview-2.png`) | yes | yes, one drawing |
 | Bottom bar, receipt, buttons, dialogs, errors, warnings, loading | no | no |
 
 One drawing per screen, never behind text, never recolored or cropped. Mascots are decoration (`alt=""`). The pair was redrawn
@@ -350,7 +350,7 @@ once, to move, and Felipe approved it on 2026-12-31: `public/brand/README.md` sa
 The app icon is the one place where the wordmark's S appears alone: in ink on `#fea3b3`, as in `src/app/icon.svg`. The
 phone's icon is the same with square corners, because phones round them.
 The preview card is one image for every link, 1200 × 630, on `background`: `wordmark.svg` 560px wide at (325, 26), over
-the pair as it was before it was redrawn, 592px wide at (312, 215). Both stay inside the centre square (x from 285 to 915), because WhatsApp crops
+`mascots.svg` 592px wide at (312, 215). Both stay inside the centre square (x from 285 to 915), because WhatsApp crops
 small previews to it. Keep the file under 300 KB, and give a changed image a new name: chats keep the old one by its address.
 To review: list the files that use the brand images. Only the home page, the not-found pages, the view link's header and
 `src/lib/linkPreview.ts` may appear.
