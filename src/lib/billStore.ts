@@ -1,13 +1,18 @@
 import { updateBillDiscount, updateBillName, updateBillPayer, updateBillTip } from '@/actions/bill';
 import { addItem, deleteItem, updateItem } from '@/actions/item';
-import { addParticipant, deleteParticipant, setAssignees } from '@/actions/participant';
+import { addParticipant, deleteParticipant, setAssignees, updatePaymentDetails } from '@/actions/participant';
 import { unitsOf } from '@/utils/calculations';
+import { PAYMENT_FIELDS } from '@/utils/payment';
 
-import type { ActionResult, BillDiscount, BillToSplit, ErrorCode, Units, ViewItem } from '@/types/index';
+import type { ActionResult, BillDiscount, BillToSplit, ErrorCode, PaymentDetails, Units, ViewItem, ViewParticipant } from '@/types/index';
+
+/** A participant and how to pay them back, which matters while they are the payer. */
+export type EditedParticipant = ViewParticipant & PaymentDetails;
 
 /** The bill as its organizer sees it: with every change made, saved or not. */
 export interface BillState extends BillToSplit {
   name: string;
+  participants: EditedParticipant[];
   /** What went wrong with a save, by field: `<id>.<field>`, where the bill's own id is `bill`. */
   errors: Partial<Record<string, ErrorCode>>;
 }
@@ -40,7 +45,7 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
   // null is an item or participant whose first save failed.
   const savedBill: Partial<BillFields> = { ...initial };
   const savedItems = new Map<string, Partial<ViewItem> | null>(initial.items.map((item) => [item.item_id, { ...item }]));
-  const savedParticipants = new Map<string, true | null>(initial.participants.map((p) => [p.participant_id, true]));
+  const savedParticipants = new Map<string, PaymentDetails | null>(initial.participants.map((p) => [p.participant_id, { ...p }]));
 
   function set(change: Partial<BillState>) {
     state = { ...state, ...change };
@@ -124,9 +129,25 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
 
   async function saveParticipant(id: string) {
     const participant = state.participants.find((p) => p.participant_id === id);
-    if (participant && !savedParticipants.get(id)) {
-      const sent = await send([`${id}.name`], () => addParticipant(billId, participant.name, id));
-      savedParticipants.set(id, sent || null);
+    if (!participant) {
+      return;
+    }
+    let saved = savedParticipants.get(id);
+    if (!saved) {
+      if (!(await send([`${id}.name`], () => addParticipant(billId, participant.name, id)))) {
+        savedParticipants.set(id, null);
+        return;
+      }
+      saved = {};
+      savedParticipants.set(id, saved);
+    }
+
+    const known = saved;
+    const fields = PAYMENT_FIELDS.filter((field) => known[field] !== participant[field]);
+    if (fields.length > 0) {
+      const patch: PaymentDetails = Object.fromEntries(fields.map((field) => [field, participant[field]]));
+      const sent = await send(fields.map((field) => `${id}.${field}`), () => updatePaymentDetails(id, patch));
+      Object.assign(known, sent ? patch : Object.fromEntries(fields.map((field) => [field, undefined])));
     }
   }
 
@@ -203,6 +224,10 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
       set({ participants: [...state.participants, { participant_id: id, name: name.trim() }] });
       enqueue(() => saveParticipant(id));
     },
+    editParticipant(id: string, change: PaymentDetails) {
+      set({ participants: state.participants.map((p) => (p.participant_id === id ? { ...p, ...change } : p)) });
+      enqueue(() => saveParticipant(id));
+    },
     removeParticipant(id: string) {
       const index = state.participants.findIndex((p) => p.participant_id === id);
       const participant = state.participants[index];
@@ -250,6 +275,8 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
             }),
           });
           setError(`${id}.name`, 'notDeleted');
+          // Details typed right before it may not have been sent
+          enqueue(() => saveParticipant(id));
           if (paid && !state.payer_id) {
             set({ payer_id: id });
             enqueue(saveBill);

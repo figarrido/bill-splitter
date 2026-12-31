@@ -20,13 +20,13 @@ import Button, { buttonVariants } from '@/components/ui/button';
 import Chip from '@/components/ui/chip';
 import UnassignedWarning from '@/components/UnassignedWarning';
 import { type Dictionary } from '@/dictionaries/es';
-import { type BillStore, createBillStore } from '@/lib/billStore';
-import { type Bill, type Participant, type ViewItem } from '@/types/index';
+import { type BillStore, createBillStore, type EditedParticipant } from '@/lib/billStore';
+import { type Bill, type ViewItem } from '@/types/index';
 import { calculateShares } from '@/utils/calculations';
 
 interface BillEditorProps {
   bill: Bill;
-  participants: Participant[];
+  participants: EditedParticipant[];
   items: ViewItem[];
   t: Dictionary;
 }
@@ -80,7 +80,7 @@ export default function BillEditor({ bill: { bill_id: billId, code, name, tip_pe
   }
 
   return (
-    <PageShell className="max-w-edit pt-2 pb-32 [&_:is(a,button,input,textarea)]:scroll-mb-28">
+    <PageShell className="max-w-edit pt-2 pb-32 [&_:is(a,button,input,textarea,select)]:scroll-mb-28">
       <div className="flex items-center justify-between gap-4">
         <PageLink className={buttonVariants({ variant: 'link' })} href="/">
           <ArrowLeft aria-hidden size={20} />

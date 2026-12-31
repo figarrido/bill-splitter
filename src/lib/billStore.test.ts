@@ -13,6 +13,7 @@ const actions = vi.hoisted(() => ({
   addParticipant: vi.fn(),
   deleteParticipant: vi.fn(),
   setAssignees: vi.fn(),
+  updatePaymentDetails: vi.fn(),
 }));
 vi.mock('@/actions/bill', () => actions);
 vi.mock('@/actions/item', () => actions);
@@ -318,4 +319,41 @@ it('forgets a payer that was not saved when they are removed', async () => {
   await other.settled();
   expect(other.getState().errors).toEqual({});
   expect(other.hasUnsaved()).toBe(false);
+});
+
+it('saves how to pay somebody the server has not saved yet, only what changed, and marks the field that failed', async () => {
+  const bill = store();
+  bill.addParticipant('Benja');
+  const { participant_id: benja } = bill.getState().participants[1];
+  bill.editParticipant(benja, { transfer_rut: '12345678-5' });
+  expect(bill.getState().participants[1]).toMatchObject({ name: 'Benja', transfer_rut: '12345678-5' });
+  await bill.settled();
+  expect(actions.updatePaymentDetails.mock.calls).toEqual([[benja, { transfer_rut: '12345678-5' }]]);
+  expect(actions.addParticipant.mock.invocationCallOrder[0]).toBeLessThan(actions.updatePaymentDetails.mock.invocationCallOrder[0]);
+
+  actions.updatePaymentDetails.mockResolvedValueOnce(failure);
+  bill.editParticipant(benja, { transfer_email: 'benja@example.com' });
+  await bill.settled();
+  expect(bill.getState().errors).toEqual({ [`${benja}.transfer_email`]: 'notSaved' });
+  bill.retry();
+  await bill.settled();
+  expect(actions.updatePaymentDetails).toHaveBeenLastCalledWith(benja, { transfer_email: 'benja@example.com' });
+  expect(bill.getState().errors).toEqual({});
+  expect(actions.addParticipant).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the details with their participant when another one is the payer, and forgets them when they are removed', async () => {
+  const bill = store();
+  bill.addParticipant('Benja');
+  bill.editBill({ payer_id: 'ana' });
+  bill.editParticipant('ana', { transfer_rut: '12345678-5' });
+  bill.editBill({ payer_id: bill.getState().participants[1].participant_id });
+  expect(bill.getState().participants[1]).not.toHaveProperty('transfer_rut');
+  actions.updatePaymentDetails.mockResolvedValueOnce(failure);
+  bill.removeParticipant('ana');
+  bill.editParticipant('ana', { transfer_rut: '7654321-6' });
+  await bill.settled();
+  expect(JSON.stringify(bill.getState())).not.toContain('transfer_rut');
+  expect(actions.updatePaymentDetails).not.toHaveBeenCalled();
+  expect(bill.hasUnsaved()).toBe(false);
 });
