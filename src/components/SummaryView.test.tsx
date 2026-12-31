@@ -241,6 +241,26 @@ it('lets the organizer mark the picked participant as settled, and take it back'
   await act(async () => { await Promise.resolve(); });
 });
 
+/** How many of the header's mascots are in the air. */
+const hopping = () => document.querySelectorAll('header [class*="animate-hop"]').length;
+/** jsdom has no AnimationEvent, so React listens to the old name. */
+const land = () => { fireEvent(document.querySelector('header img[src$="#bottle-only"]')!, new Event('webkitAnimationEnd', { bubbles: true })); };
+
+it('makes the mascots hop once when somebody is marked as settled, not when it is taken back or already was', async () => {
+  show({ is_organizer: true, participants: paidBack({ coti: 9000 }) });
+  pick('Ana');
+  expect(hopping()).toBe(0);
+
+  await act(async () => { fireEvent.click(screen.getByRole('switch')); await Promise.resolve(); });
+  expect(hopping()).toBe(2);
+  land();
+  expect(hopping()).toBe(0);
+
+  await act(async () => { fireEvent.click(screen.getByRole('switch')); await Promise.resolve(); });
+  expect(screen.getByRole('switch')).not.toBeChecked();
+  expect(hopping()).toBe(0);
+});
+
 it('goes back and says so when it was not saved', async () => {
   setSettled.mockResolvedValueOnce({ ok: false, error: 'unexpected' });
   show({ is_organizer: true });

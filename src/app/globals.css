@@ -83,6 +83,30 @@
     }
   }
 
+  /* The mascots, when somebody has settled */
+  --animate-hop: hop 0.62s;
+  @keyframes hop {
+    0% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    16% {
+      transform: scale(1.04, 0.94);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+    46% {
+      transform: translateY(-7%) scale(0.98, 1.02);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+    }
+    74% {
+      transform: scale(1.03, 0.96);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      transform: none;
+    }
+  }
+
   /* Only for what floats over the page: menus and dialogs */
   --shadow-float: 0 8px 24px oklch(0.235 0.032 181 / 0.18);
 }
