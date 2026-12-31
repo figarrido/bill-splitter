@@ -9,6 +9,13 @@ as $$
     'tip_percentage', b.tip_percentage,
     'discount_percentage', b.discount_percentage, 'discount_amount', b.discount_amount, 'discount_cap', b.discount_cap,
     'payer_id', b.payer_id,
+    -- How to pay them back: null without a payer, and never anybody else's
+    'payment', (
+      select jsonb_build_object(
+        'payment_link', p.payment_link, 'transfer_name', p.transfer_name, 'transfer_rut', p.transfer_rut, 'transfer_bank', p.transfer_bank,
+        'transfer_account_type', p.transfer_account_type, 'transfer_account_number', p.transfer_account_number, 'transfer_email', p.transfer_email)
+      from public.participants p where p.bill_id = b.bill_id and p.participant_id = b.payer_id
+    ),
     'is_organizer', coalesce(b.organizer_id = (select auth.uid()), false),
     'participants', coalesce((
       select jsonb_agg(jsonb_build_object('participant_id', p.participant_id, 'name', p.name) order by p.created_at, p.participant_id)

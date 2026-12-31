@@ -25,6 +25,24 @@ alter table public.bills
   add constraint bills_discount_cap_nonneg check (discount_cap >= 0),
   add constraint bills_discount_cap_of_percentage check (discount_cap is null or discount_percentage is not null);
 
+-- Constraint: how to pay a participant. The link is https, with no user or password in it.
+-- The check digit is what the sum of the RUT's digits, times 3 2 7 6 5 4 3 2, leaves when divided by 11.
+alter table public.participants
+  add constraint participants_payment_link_https check (length(payment_link) <= 500 and payment_link ~ '^https://[^/?#@\\[:space:]]+([/?#][^[:space:]]*)?$'),
+  add constraint participants_transfer_name_line check (length(transfer_name) between 1 and 100 and transfer_name !~ '[[:cntrl:]]'),
+  add constraint participants_transfer_rut_valid check (
+    transfer_rut ~ '^[1-9][0-9]{5,7}-[0-9K]$' and right(transfer_rut, 1) = substr('0K987654321', 1 + (
+      3 * substr(lpad(transfer_rut, 10, '0'), 1, 1)::integer + 2 * substr(lpad(transfer_rut, 10, '0'), 2, 1)::integer
+      + 7 * substr(lpad(transfer_rut, 10, '0'), 3, 1)::integer + 6 * substr(lpad(transfer_rut, 10, '0'), 4, 1)::integer
+      + 5 * substr(lpad(transfer_rut, 10, '0'), 5, 1)::integer + 4 * substr(lpad(transfer_rut, 10, '0'), 6, 1)::integer
+      + 3 * substr(lpad(transfer_rut, 10, '0'), 7, 1)::integer + 2 * substr(lpad(transfer_rut, 10, '0'), 8, 1)::integer
+    ) % 11, 1)
+  ),
+  add constraint participants_transfer_bank_line check (length(transfer_bank) between 1 and 60 and transfer_bank !~ '[[:cntrl:]]'),
+  add constraint participants_transfer_account_type_known check (transfer_account_type in ('checking', 'sight', 'rut', 'savings')),
+  add constraint participants_transfer_account_number_digits check (transfer_account_number ~ '^[0-9]{1,20}$'),
+  add constraint participants_transfer_email_shape check (length(transfer_email) <= 254 and transfer_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$');
+
 -- Unique: what lets a bill's payer be one of its own participants
 create unique index if not exists participants_bill_id_participant_id_key on public.participants(bill_id, participant_id);
 
