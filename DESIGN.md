@@ -282,7 +282,10 @@ with no outline; below 360px wide it loses its icon so both still fit. Then, onl
 **Settling.** With a participant picked, the organizer sees a 48px row between the picker and the receipt: the
 participant's name in `label` at the left, "Marcar como pagado" and its switch at the right. The switch is 52 × 32px: off, `card` with a
 1px `input` border and an ink thumb; on, `pink-soft` with a 2px ink outline and the thumb on the other side, and the words
-change to "Pagado". Nobody else sees the row, and the payer has none.
+change to "Pagado". Nobody else sees the row, and the payer
+and whoever has nothing to pay have none. Under a long name, the switch goes on its own line. A change that was not saved goes back, with "No se guardó." under the row.
+The bar then says "Pagado a Diego" over the amount, with the circled check, both in `background`. If the share is another now, two lines follow the
+receipt's total: "Ya pagó", then "Falta" or "Pagó de más".
 
 **Inputs.** `card`, 1px `input` border, label above in `label`, never only a placeholder. Money: `input-money`,
 right-aligned, `inputMode="numeric"`, a fixed `$` at the left, whole pesos, grouped ("12.390") on leaving the field.

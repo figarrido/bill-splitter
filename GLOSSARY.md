@@ -67,7 +67,7 @@ What nobody has been assigned costs, whole items or some of their quantity, less
 _Avoid_: Remainder, missing amount, balance
 
 **Settled**:
-A participant whose share has been marked as paid back to the payer.
+A participant whose share has been marked as paid back to the payer. The mark keeps the amount: if the share grows afterwards, they owe the difference and are no longer settled.
 _Avoid_: Paid, closed, cleared
 
 **View link**:
