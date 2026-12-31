@@ -44,6 +44,8 @@ create table if not exists public.bills (
 
 -- Items: line items belonging to a bill, price in the smallest unit of the currency (for CLP, the peso)
 -- discount_percentage, discount_amount: one of them or none, off the whole line (price x quantity)
+-- split: how it is split among whoever had it: 'equal'; by 'units', how many of its quantity each had; or by 'portions',
+--   each one of its quantity split equally among its own people
 create table if not exists public.items (
   item_id     uuid primary key default gen_random_uuid(),
   bill_id     uuid not null references public.bills(bill_id) on delete cascade,
@@ -52,7 +54,8 @@ create table if not exists public.items (
   quantity    integer not null default 1,
   created_at  timestamptz not null default now(),
   discount_percentage integer,
-  discount_amount     integer
+  discount_amount     integer,
+  split               text not null default 'equal'
 );
 
 -- Participants: who was at the outing, known only by name
@@ -73,10 +76,12 @@ create table if not exists public.participants (
   transfer_email          text
 );
 
--- Item-participants junction: which participants share an item, and how many units each had
+-- Item-participants junction: which participants share an item, how many units each had (1 unless it is split by units)
+-- and which of its portions, from 1, they shared (null unless it is split by portions)
 create table if not exists public.item_participants (
   item_id   uuid not null references public.items(item_id) on delete cascade,
   participant_id uuid not null references public.participants(participant_id) on delete cascade,
   units integer not null default 1,
+  portions integer[],
   primary key (item_id, participant_id)
 );

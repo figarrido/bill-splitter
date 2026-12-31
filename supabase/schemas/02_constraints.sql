@@ -55,6 +55,18 @@ alter table public.bills
 alter table public.item_participants
   add constraint item_participants_units_positive check (units >= 1);
 
+-- Constraint: the three ways to split an item
+alter table public.items
+  add constraint items_split_known check (split in ('equal', 'units', 'portions')),
+  -- What the quantity's field takes. A portion each: without a limit, one bill could take all of a page's memory
+  add constraint items_quantity_range check (quantity between 1 and 999);
+
+-- Constraint: whoever shared portions shared at least one, and they count from 1. Beyond the quantity is allowed:
+-- lowering it keeps who had what
+alter table public.item_participants
+  add constraint item_participants_portions_positive
+  check (cardinality(portions) > 0 and 1 <= all (portions) and 999 >= all (portions) and array_position(portions, null) is null);
+
 -- Indexes for common query patterns
 create index if not exists bills_organizer_id_idx on public.bills(organizer_id);
 create index if not exists items_bill_id_idx on public.items(bill_id);
