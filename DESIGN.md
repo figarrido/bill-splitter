@@ -249,18 +249,18 @@ inside the chip, so nothing moves when it is tapped.
 
 **Receipt.** `card` on the page, 16px padding, the bill's name in `title` and the date under it, centered. Each item is
 quantity and name on the left and the amount on the right in `receipt`; under them, in `small` and `muted-foreground`, who
-had it ("Diego ×2, Javi", never breaking between a name and its ×2, or "Todos") and the discount or "de $27.000". Picking a participant turns their items to
+had it ("Diego ×2, Javi", never breaking between a name and its ×2, "Todos", or a line for each group, "1 de 2: Ana, Beto") and the discount or "de $27.000". Picking a participant turns their items to
 `receipt-row-mine` and the others to `receipt-row-dimmed`: a color, never opacity, so they stay readable. Totals come after a dashed rule:
 what was had, less item discounts; the bill discount; the tip with its percentage; and the total, in `receipt-strong`. Every printed line
 adds up. Never print a sum of several participants' parts beside an item's price: it can be a peso off.
 
-**How to pay.** On the view link, a `card` with each transfer detail, its label in `small` over it and a copy button at the right, then
-"Copiar datos" and the payment link, which always shows its whole domain. The RUT and the account number are in `money-input`.
+**How to pay.** Under the receipt, a `card` with each of the payer's transfer details, its label in `small` over it and a copy button at the
+right. The RUT and the account number are in `money-input`. "Copiar datos" and the payment link are in the bar.
 
 **Bottom bar.** Fixed, ink, full width, its content as wide as the page column; add `env(safe-area-inset-bottom)` to its
 padding, and the bar's height to the page's (on the view link it is `sticky`, after the page's last line, because it grows with a long name). First row: a `bar-label` line over the `share` amount, and the pink button on the right,
 with no outline; below 360px wide it loses its icon so both still fit. Then, only when the bill has one, the payment link
-(cream outline) on a second row. Nothing else goes in the bar: it is the amount and how to pay it. With nobody picked or nobody added, one line of `body` and no amount. It is an
+(cream outline, its whole domain under it) on a second row; both only for somebody who owes. The button goes under an amount too long to share its row. Nothing else goes in the bar: it is the amount and how to pay it. With nobody picked or nobody added, one line of `body` and no amount. It is an
 `aria-live="polite"` region.
 
 **Edit screen.** Two moments, picked with two chips under the bill's name: "La cuenta" writes down what the paper says
