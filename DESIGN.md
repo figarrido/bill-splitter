@@ -314,9 +314,23 @@ Texts about an item never agree with it in gender: "Todo repartido", not "Repart
 - A page that could not be read says so, with "Reintentar". Never an endless skeleton, never the technical reason.
 - A page's skeleton changes with the page. **Never add a `loading.tsx`**: see CLAUDE.md.
 
-**Motion.** 150ms ease-out for color changes. Besides the foam, two larger movements: a number that a tap just changed bounces
-(`animate-pop`: it grows from half its size in 280ms), and the share rises 8px and fades in over 200ms when another
-participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
+**Motion.** 150ms ease-out for color changes. Besides the foam and the mascots, two larger movements: a number that a tap just
+changed bounces (`animate-pop`: it grows from half its size in 280ms), and the share rises 8px and fades in over 200ms when
+another participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
+
+**The mascots move** in two places, in plain CSS, with no library and no frame drawn by JavaScript:
+- *Home page*, in `Mascots.tsx` and `mascots.css`. When the page is opened they jump towards each other, bump fists and end
+  side by side, the bottle's arm behind the mug, in 1.4 seconds. Then the mug leans on the bottle and the bottle answers, every
+  9 seconds, three times. Coming from another page they are already together, as in the skeleton.
+  A mouse that comes over one, or a tap, makes it react for about half a second: the mug leans, waves and its foam wobbles;
+  the bottle lifts its glass. What is running finishes first. It is decoration: no role, no focus, the usual cursor.
+- *View link's header*. Both hop once (`animate-hop`, 620ms) when the organizer marks somebody as settled; not when it is taken
+  back, nor when the page opens. Otherwise still.
+- **One animated moment per screen, and none on the edit screen, any form, an empty state or a skeleton.**
+- **It never delays anything.** Every control works from the first moment, and the drawing's space never changes.
+- Only transforms and `opacity` move, and nothing moves out of sight or in a hidden tab.
+- Without JavaScript they still come in. With reduced motion, or if an animation doesn't run, they stand together.
+- The drawing is one file under 17 KB (gzip), whatever the number of parts, and what moves it stays under 3 KB.
 
 ### Illustrations
 
@@ -331,11 +345,12 @@ participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
 | Preview card of a shared link (`public/brand/link-preview.png`) | yes | yes, one drawing |
 | Bottom bar, receipt, buttons, dialogs, errors, warnings, loading | no | no |
 
-One drawing per screen, never behind text, never recolored, cropped or redrawn. Mascots are decoration (`alt=""`).
+One drawing per screen, never behind text, never recolored or cropped. Mascots are decoration (`alt=""`). The pair was redrawn
+once, to move, and Felipe approved it on 2026-12-31: `public/brand/README.md` says what. Any other change needs his approval.
 The app icon is the one place where the wordmark's S appears alone: in ink on `#fea3b3`, as in `src/app/icon.svg`. The
 phone's icon is the same with square corners, because phones round them.
 The preview card is one image for every link, 1200 × 630, on `background`: `wordmark.svg` 560px wide at (325, 26), over
-`mug-and-bottle.svg` 592px wide at (312, 215). Both stay inside the centre square (x from 285 to 915), because WhatsApp crops
+the pair as it was before it was redrawn, 592px wide at (312, 215). Both stay inside the centre square (x from 285 to 915), because WhatsApp crops
 small previews to it. Keep the file under 300 KB, and give a changed image a new name: chats keep the old one by its address.
 To review: list the files that use the brand images. Only the home page, the not-found pages, the view link's header and
 `src/lib/linkPreview.ts` may appear.
