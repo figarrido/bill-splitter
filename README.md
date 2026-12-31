@@ -27,6 +27,8 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
   warning that says how much is still to split, so nothing falls through the cracks.
 - **Who paid** — mark the participant who paid the venue; everyone else's share is
   rounded to the nearest peso and the payer takes the difference.
+- **How to pay them back** — the payer's transfer details, copied as one block for a bank
+  app or one by one, and a payment link; all optional, and shown on the summary.
 - **Your bills** — the home page lists the bills created in this browser; an
   anonymous session, with no account, remembers them.
 - **Shareable summary** — read-only per-participant breakdown at a short

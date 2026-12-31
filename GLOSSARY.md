@@ -46,6 +46,14 @@ _Avoid_: Owner, admin, creator, host
 The participant who paid the venue for the whole bill; every other participant owes their share to the payer, who takes the pesos that rounding the shares leaves. Usually, but not necessarily, the organizer.
 _Avoid_: Host, lender, creditor
 
+**Transfer details**:
+What a bank asks for to transfer money to the payer: name, RUT, bank, account type, account number and email, each one optional.
+_Avoid_: Bank details, account data, payment info
+
+**Payment link**:
+An https address of the payer's where a participant can pay them back, such as Fintoc's. Optional.
+_Avoid_: Checkout, payment URL
+
 **Share**:
 The amount one participant owes the payer for a bill: their part of each item they had, less their part of discounts, plus their part of the tip.
 _Avoid_: Balance, debt, portion
