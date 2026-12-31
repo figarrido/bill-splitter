@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"item_participants": {
                   Row: {
-                    "item_id": string,"participant_id": string,"units": number
+                    "item_id": string,"participant_id": string,"portions": (number)[] | null,"units": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "item_id": string,"participant_id": string,"units"?: number
+                    "item_id": string,"participant_id": string,"portions"?: (number)[] | null,"units"?: number
                   }
                   Update: {
-                    "item_id"?: string,"participant_id"?: string,"units"?: number
+                    "item_id"?: string,"participant_id"?: string,"portions"?: (number)[] | null,"units"?: number
                   }
                   Relationships: [
                     {
@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "bill_id": string,"created_at": string,"discount_amount": number | null,"discount_percentage": number | null,"item_id": string,"name": string,"price": number,"quantity": number
+                    "bill_id": string,"created_at": string,"discount_amount": number | null,"discount_percentage": number | null,"item_id": string,"name": string,"price": number,"quantity": number,"split": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id": string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name": string,"price"?: number,"quantity"?: number
+                    "bill_id": string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name": string,"price"?: number,"quantity"?: number,"split"?: string
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name"?: string,"price"?: number,"quantity"?: number
+                    "bill_id"?: string,"created_at"?: string,"discount_amount"?: number | null,"discount_percentage"?: number | null,"item_id"?: string,"name"?: string,"price"?: number,"quantity"?: number,"split"?: string
                   }
                   Relationships: [
                     {
@@ -119,7 +119,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "set_item_participants":
-{ Args: { "item": string,"participant_ids": (string)[],"units": (number)[] }; Returns: undefined
+{ Args: { "item": string,"participant_ids": (string)[],"portions"?: Json,"split"?: string,"units": (number)[] }; Returns: undefined
                            },
 "view_bill":
 { Args: { "token": string }; Returns: Json
