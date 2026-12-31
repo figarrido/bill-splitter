@@ -6,6 +6,7 @@ as $$
   select jsonb_build_object(
     'code', b.code,
     'name', b.name,
+    'created_at', b.created_at,
     'tip_percentage', b.tip_percentage,
     'discount_percentage', b.discount_percentage, 'discount_amount', b.discount_amount, 'discount_cap', b.discount_cap,
     'payer_id', b.payer_id,
