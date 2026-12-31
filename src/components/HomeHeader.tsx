@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from 'next/image';
 
-import mascots from '../../public/brand/mug-and-bottle.svg';
+import mascots from '../../public/brand/mascots.svg';
 import wordmark from '../../public/brand/wordmark.svg';
 
 export default function HomeHeader() {
