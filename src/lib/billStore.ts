@@ -1,10 +1,10 @@
 import { updateBillDiscount, updateBillName, updateBillPayer, updateBillTip } from '@/actions/bill';
 import { addItem, deleteItem, updateItem } from '@/actions/item';
 import { addParticipant, deleteParticipant, setAssignees, updatePaymentDetails } from '@/actions/participant';
-import { unitsOf } from '@/utils/calculations';
 import { PAYMENT_FIELDS } from '@/utils/payment';
+import { onlyUneven, splitOf, unitsOf } from '@/utils/split';
 
-import type { ActionResult, BillDiscount, BillToSplit, ErrorCode, PaymentDetails, Units, ViewItem, ViewParticipant } from '@/types/index';
+import type { ActionResult, Assignment, BillDiscount, BillToSplit, ErrorCode, PaymentDetails, ViewItem, ViewParticipant } from '@/types/index';
 
 /** A participant and how to pay them back, which matters while they are the payer. */
 export type EditedParticipant = ViewParticipant & PaymentDetails;
@@ -23,12 +23,18 @@ type ItemFields = Pick<ViewItem, (typeof ITEM_FIELDS)[number]>;
 const DISCOUNT_FIELDS = ['discount_percentage', 'discount_amount', 'discount_cap'] as const;
 const ITEM_FIELDS = ['name', 'price', 'quantity', 'discount_percentage', 'discount_amount'] as const;
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-/** Whether the same people had both, with the same units. */
-const sameAssignees = (a: Partial<ViewItem>, b: ViewItem) =>
-  a.assignee_ids?.length === b.assignee_ids.length && a.assignee_ids.every((id) => b.assignee_ids.includes(id) && unitsOf(a, id) === unitsOf(b, id));
-/** Without the ones, and without those who didn't have it. */
-const onlyUneven = (units: Units, ids: string[]): Units =>
-  Object.fromEntries(Object.entries(units).filter(([id, count]) => count !== 1 && ids.includes(id)));
+const portionsOf = ({ portions }: Partial<Assignment>, id: string) => (portions?.[id] ?? []).join();
+/** Whether both are split the same way, among the same people, with the same units and portions. */
+const sameAssignment = ({ assignee_ids, ...a }: Partial<ViewItem>, b: ViewItem) =>
+  assignee_ids?.length === b.assignee_ids.length && splitOf({ ...a, assignee_ids }) === splitOf(b)
+  && assignee_ids.every((id) => b.assignee_ids.includes(id) && unitsOf(a, id) === unitsOf(b, id) && portionsOf(a, id) === portionsOf(b, id));
+/** Without what was of those who no longer have it. */
+const tidy = ({ assignee_ids, split, units = {}, portions = {} }: Assignment): Assignment => ({
+  assignee_ids,
+  split,
+  units: onlyUneven(units, assignee_ids),
+  portions: Object.fromEntries(Object.entries(portions).filter(([id]) => assignee_ids.includes(id))),
+});
 
 /**
  * The edit screen's bill. A change shows at once and is saved behind, one save at a time in the order they were made,
@@ -109,7 +115,7 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
         savedItems.set(id, null);
         return;
       }
-      saved = { name: item.name, price: item.price, quantity: 1, assignee_ids: [], units: {} };
+      saved = { name: item.name, price: item.price, quantity: 1, assignee_ids: [], split: 'equal' };
       savedItems.set(id, saved);
     }
 
@@ -120,10 +126,11 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
       const sent = await send(fields.map((field) => `${id}.${field}`), () => updateItem(id, patch));
       Object.assign(known, sent ? patch : Object.fromEntries(fields.map((field) => [field, undefined])));
     }
-    if (!sameAssignees(known, item)) {
-      const { assignee_ids, units = {} } = item;
-      const sent = await send([`${id}.assignee_ids`], () => setAssignees(id, assignee_ids, units));
-      Object.assign(known, sent ? { assignee_ids, units } : { assignee_ids: undefined });
+    if (!sameAssignment(known, item)) {
+      const { assignee_ids, units, split = splitOf(item), portions } = item;
+      const now = { assignee_ids, units, split, portions };
+      const sent = await send([`${id}.assignee_ids`], () => setAssignees(id, now));
+      Object.assign(known, sent ? now : { assignee_ids: undefined });
     }
   }
 
@@ -174,7 +181,7 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
       if (twin) {
         patchItem(id, { quantity: twin.quantity + 1 });
       } else {
-        set({ items: [...state.items, { item_id: id, name: name.trim(), price, quantity: 1, assignee_ids: [], units: {} }] });
+        set({ items: [...state.items, { item_id: id, name: name.trim(), price, quantity: 1, assignee_ids: [], units: {}, split: 'equal', portions: {} }] });
       }
       enqueue(() => saveItem(id));
       return id;
@@ -184,16 +191,16 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
       enqueue(() => saveItem(id));
     },
     toggleAssignee(id: string, participantId: string) {
-      const item = findItem(id);
-      const ids = item?.assignee_ids ?? [];
-      const now = ids.includes(participantId) ? ids.filter((other) => other !== participantId) : [...ids, participantId];
-      patchItem(id, { assignee_ids: now, units: onlyUneven(item?.units ?? {}, now) });
-      enqueue(() => saveItem(id));
+      const ids = findItem(id)?.assignee_ids ?? [];
+      this.assign(id, { assignee_ids: ids.includes(participantId) ? ids.filter((other) => other !== participantId) : [...ids, participantId] });
     },
-    /** How many units each of those who had it had; whoever is not in `units` had one. */
-    setUnits(id: string, units: Units) {
-      patchItem(id, { units: onlyUneven(units, findItem(id)?.assignee_ids ?? []) });
-      enqueue(() => saveItem(id));
+    /** Who had it and how it is split among them, from `src/utils/split.ts`. */
+    assign(id: string, change: Partial<Assignment>) {
+      const item = findItem(id);
+      if (item) {
+        patchItem(id, tidy({ ...item, ...change }));
+        enqueue(() => saveItem(id));
+      }
     },
     deleteItem(id: string) {
       const index = state.items.findIndex((item) => item.item_id === id);
@@ -231,15 +238,12 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
     removeParticipant(id: string) {
       const index = state.participants.findIndex((p) => p.participant_id === id);
       const participant = state.participants[index];
-      const had = new Map(state.items.filter((item) => item.assignee_ids.includes(id)).map((item) => [item.item_id, unitsOf(item, id)]));
+      const had = new Map(state.items.filter((item) => item.assignee_ids.includes(id)).map((item) => [item.item_id, item]));
       const paid = state.payer_id === id;
       set({
         ...(paid && { payer_id: null }),
         participants: state.participants.filter((other) => other !== participant),
-        items: state.items.map((item) => {
-          const ids = item.assignee_ids.filter((other) => other !== id);
-          return { ...item, assignee_ids: ids, units: onlyUneven(item.units ?? {}, ids) };
-        }),
+        items: state.items.map((item) => ({ ...item, ...tidy({ ...item, assignee_ids: item.assignee_ids.filter((other) => other !== id) }) })),
       });
       function forgetThem() {
         forget(id);
@@ -270,8 +274,16 @@ export function createBillStore(billId: string, initial: Omit<BillState, 'errors
           set({
             participants: state.participants.toSpliced(index, 0, participant),
             items: state.items.map((item) => {
-              const units = had.get(item.item_id);
-              return units ? { ...item, assignee_ids: [...item.assignee_ids, id], units: onlyUneven({ ...item.units, [id]: units }, [...item.assignee_ids, id]) } : item;
+              const before = had.get(item.item_id);
+              return before ? {
+                ...item,
+                ...tidy({
+                  ...item,
+                  assignee_ids: [...item.assignee_ids, id],
+                  units: { ...item.units, [id]: unitsOf(before, id) },
+                  portions: { ...item.portions, ...(before.portions?.[id] && { [id]: before.portions[id] }) },
+                }),
+              } : item;
             }),
           });
           setError(`${id}.name`, 'notDeleted');

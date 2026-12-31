@@ -1,17 +1,17 @@
 'use client';
 
-import { Check, Minus, Plus, TriangleAlert, X } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 
 import FieldError from '@/components/FieldError';
+import PortionsPicker from '@/components/PortionsPicker';
+import SharedBy from '@/components/SharedBy';
 import Button from '@/components/ui/button';
-import Chip from '@/components/ui/chip';
+import UnitsPicker from '@/components/UnitsPicker';
 import { type Dictionary } from '@/dictionaries/es';
-import { cn } from '@/lib/utils';
-import { type ErrorCode, type Units, type ViewItem, type ViewParticipant } from '@/types/index';
-import { formatCurrency, unitsOf } from '@/utils/calculations';
-import { fill, plural } from '@/utils/text';
+import { type Assignment, type ErrorCode, type Split, type ViewItem, type ViewParticipant } from '@/types/index';
+import { formatCurrency, partOf } from '@/utils/calculations';
+import { splitOf, switchTo } from '@/utils/split';
+import { fill } from '@/utils/text';
 
 interface ItemPickerProps {
   item: ViewItem;
@@ -21,100 +21,81 @@ interface ItemPickerProps {
   error?: ErrorCode;
   t: Dictionary;
   onToggle: (participantId: string) => void;
-  onSetUnits: (units: Units) => void;
+  onAssign: (change: Partial<Assignment>) => void;
   onRetry: () => void;
 }
 
-/** 48px in both directions, border included; the ring goes inside, or it covers the number. */
-const unitButton = '-my-0.5 size-12 rounded-full focus-visible:-outline-offset-3';
+/** Each portion is a block with everybody in it: past these, a list nobody reads. "Cada uno lo suyo" is for those. */
+const MOST_PORTIONS = 6;
 
-/** An item and everyone who may have had it: one tap each. Only when asked, how many each had. */
-export default function ItemPicker({ item, cost, participants, error, t, onToggle, onSetUnits, onRetry }: ItemPickerProps) {
-  const count = item.assignee_ids.length;
-  const [asked, setAsked] = useState(false);
-  const uneven = asked || Object.keys(item.units ?? {}).length > 0;
-  const chipsRef = useRef<HTMLDivElement>(null);
+/** An item and everyone who may have had it: one tap each. Only when asked, how many each had, or each portion apart. */
+export default function ItemPicker({ item, cost, participants, error, t, onToggle, onAssign, onRetry }: ItemPickerProps) {
+  const { name, quantity } = item;
+  const split = splitOf(item);
+  // eslint-disable-next-line react/hook-use-state -- asked once: going back to equal parts must not move what is under the finger
+  const [hasWays] = useState(quantity > 1 || split !== 'equal');
+  /** What each way had, until something changes: looking at another way loses nothing. */
+  const [before, setBefore] = useState<Partial<Record<Split, Assignment>>>({});
 
-  /** With units, a tap turns the chip into another control: the focus stays on that participant. */
-  function toggle(id: string, index: number) {
-    flushSync(() => { onToggle(id); });
-    if (uneven) {
-      const now = chipsRef.current?.children[index];
-      (now?.querySelector<HTMLElement>('button:last-child') ?? (now as HTMLElement | undefined))?.focus();
+  function goTo(next: Split) {
+    if (next !== split) {
+      const { assignee_ids, units, portions } = item;
+      setBefore({ ...before, [split]: { split, assignee_ids, units, portions } });
+      onAssign(before[next] ?? switchTo(item, next));
     }
   }
-  function setUnits(id: string, units: number) {
-    // Back at one each, the controls stay under the finger
-    setAsked(true);
-    onSetUnits({ ...item.units, [id]: units });
+  function assign(change: Partial<Assignment>) {
+    setBefore({});
+    onAssign(change);
   }
 
   return (
     <li className="border-t border-dashed border-input py-4 first:border-t-0 first:pt-0">
-      <div className="type-receipt-strong flex justify-between gap-4">
-        <h3 className="min-w-0 wrap-anywhere">{item.quantity > 1 ? `${item.quantity} ` : ''}{item.name}</h3>
-        <span>{formatCurrency(cost, t.locale)}</span>
-      </div>
-      {/* Always this high, so that the first taps don't move the chips under the finger */}
-      <div className="-mt-2 flex min-h-11 items-center justify-between gap-4">
-        <p className="type-small flex items-center gap-1">
-          {count === 0 ? <TriangleAlert aria-hidden size={20} /> : null}
-          {count === 0 ? t.items.unassigned : <span className="text-muted-foreground">{plural(t.locale, count, t.items.between)}</span>}
-          {cost < item.price * item.quantity ? <span className="text-muted-foreground">· {t.discount.applied}</span> : null}
+      <div className="flex justify-between gap-4">
+        <h3 className="type-receipt-strong min-w-0 wrap-anywhere">{quantity > 1 ? `${quantity} ` : ''}{name}</h3>
+        <p className="type-receipt-strong shrink-0 text-right">
+          {formatCurrency(cost, t.locale)}
+          {cost < item.price * quantity ? <span className="type-small block text-muted-foreground">{t.discount.applied}</span> : null}
         </p>
-        {count > 1 || uneven ? (
-          <Button
-            className="type-small"
-            variant="link"
-            onClick={() => {
-              setAsked(!uneven);
-              if (uneven) {
-                onSetUnits({});
-              }
-            }}
-          >
-            {uneven ? t.items.even : t.items.uneven}
-          </Button>
-        ) : null}
       </div>
-      <div ref={chipsRef} aria-label={item.name} className="flex flex-wrap gap-2" role="group">
-        {participants.map(({ participant_id: id, name }, index) => {
-          const has = item.assignee_ids.includes(id);
-          const units = unitsOf(item, id);
-          if (has && uneven) {
-            return (
-              <div key={id} aria-label={`${name}: ${units}`} className="type-label flex max-w-full items-center rounded-full border-2 border-foreground bg-pink-soft" role="group">
-                <Button
-                  aria-label={fill(units > 1 ? t.items.oneLess : t.participants.remove, { name })}
-                  className={cn(unitButton, '-ml-0.5')}
-                  variant="icon"
-                  onClick={() => {
-                    if (units > 1) {
-                      setUnits(id, units - 1);
-                    } else {
-                      toggle(id, index);
-                    }
-                  }}
-                >
-                  {units > 1 ? <Minus aria-hidden size={20} /> : <X aria-hidden size={20} />}
-                </Button>
-                <span aria-live="polite" className="min-w-0 py-1 wrap-anywhere">{name}{'\u00a0'}×{units}</span>
-                <Button aria-label={fill(t.items.oneMore, { name })} className={cn(unitButton, '-mr-0.5')} variant="icon" onClick={() => { setUnits(id, units + 1); }}>
-                  <Plus aria-hidden size={20} />
-                </Button>
-              </div>
-            );
-          }
-          const Icon = has ? Check : Plus;
-          return (
-            <Chip key={id} className="flex items-center gap-2 text-left" pressed={has} onClick={() => { toggle(id, index); }}>
-              <Icon aria-hidden className="shrink-0" size={20} />
-              <span className="min-w-0">{name}</span>
-            </Chip>
-          );
-        })}
+      {hasWays && split !== 'portions' ? (
+        <div aria-label={fill(t.items.ways, { name })} className="mt-3 grid grid-cols-2 rounded-lg border border-input bg-card p-1" role="group">
+          {([['equal', t.items.equalParts], ['units', t.items.eachTheirOwn]] as const).map(([way, label]) => (
+            <button
+              key={way}
+              aria-pressed={split === way}
+              className="type-label min-h-11 rounded-md px-1 transition-colors duration-150 ease-out hover:bg-accent aria-pressed:bg-foreground aria-pressed:text-background"
+              type="button"
+              onClick={() => { goTo(way); }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="mt-3">
+        {split === 'equal' ? (
+          <SharedBy
+            each={partOf(cost, BigInt(1), BigInt(item.assignee_ids.length || 1))}
+            ids={item.assignee_ids}
+            label={name}
+            participants={participants}
+            t={t}
+            onToggle={(id) => {
+              setBefore({});
+              onToggle(id);
+            }}
+          />
+        ) : null}
+        {split === 'units' ? <UnitsPicker cost={cost} item={item} participants={participants} t={t} onAssign={assign} /> : null}
+        {split === 'portions' ? <PortionsPicker cost={cost} item={item} participants={participants} t={t} onAssign={assign} /> : null}
       </div>
       <FieldError className="mt-1" error={error} t={t} onRetry={onRetry} />
+      {split === 'portions' || (quantity > 1 && quantity <= MOST_PORTIONS) ? (
+        <Button aria-label={`${split === 'portions' ? t.items.together : t.items.separate}: ${name}`} className="type-small mt-2" variant="link" onClick={() => { goTo(split === 'portions' ? 'equal' : 'portions'); }}>
+          {split === 'portions' ? t.items.together : t.items.separate}
+        </Button>
+      ) : null}
     </li>
   );
 }

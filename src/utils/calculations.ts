@@ -1,13 +1,15 @@
-import type { BillDiscount, BillShares, BillToSplit, Discount, ItemAmounts, ParticipantShare, ViewItem } from "@/types/index";
+import { givenOf, splitParts } from "@/utils/split";
+
+import type { BillDiscount, BillShares, BillToSplit, Discount, ItemAmounts, ParticipantShare } from "@/types/index";
 
 /** Pesos in a dictionary's `locale`: "$23.656" in Spanish, "CLP 23,656" in English, where "$" would read as dollars. */
 export function formatCurrency(amount: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
 }
 
-/** How many units of an item somebody who had it had: one unless stated. */
-export function unitsOf(item: Pick<ViewItem, "units">, participantId: string): number {
-  return item.units?.[participantId] ?? 1;
+/** `part` of `outOf` of an amount, on its own, to the nearest peso, half up: what an item costs somebody while it is assigned. */
+export function partOf(amount: number, part: bigint, outOf: bigint): number {
+  return Number((BigInt(amount) * part * BigInt(2) + outOf) / (outOf * BigInt(2)));
 }
 
 /** A percentage of an amount, to the nearest peso, half up. Whole numbers until the end: 0.29 × 50 falls short of 14.5. */
@@ -42,8 +44,9 @@ function settle(values: number[], left: number): number[] {
  * what is pending, and the totals.
  *
  * In this order:
- * 1. Units: an item's amount (price × quantity) is split among its assignees in proportion to their units, which need
- *    not add up to the quantity.
+ * 1. Split: each assignee's part of an item's amount (price × quantity). Equally; or by units, each worth one of the
+ *    quantity; or by portions, each one of the quantity split equally among its own people. With more units or portions
+ *    given than the quantity, in proportion to them.
  * 2. Item discount: off the item's whole amount, never more than it, and split in the same way. What is left is its cost.
  * 3. Bill discount: an amount, or a percentage of what the items cost, up to its cap; never more than they cost. Spread
  *    in proportion to each participant's cost.
@@ -53,8 +56,8 @@ function settle(values: number[], left: number): number[] {
  *    rounded to the nearest peso, half up, and the payer takes the difference; with no payer, or one who owes nothing,
  *    whoever has the largest share, ties by name. Nobody goes below zero: what they can't take, the next largest does.
  *
- * Unassigned items keep their part of the bill discount and of the tip. All of it is pending, in nobody's share:
- * the shares plus the pending amount are always the bill's total.
+ * What nobody had, a whole item or some of its quantity, keeps its part of the discounts and of the tip. All of it is
+ * pending, in nobody's share: the shares plus the pending amount are always the bill's total.
  *
  * The parts add up to the share. They are rounded by running total, so each is within a peso of its exact amount and
  * one with no fraction stays as it is. The payer's difference goes to their tip; with none, to their bill discount;
@@ -73,18 +76,19 @@ export function calculateShares({ items, participants, tip_percentage, discount_
   const tip = percentOf(subtotal, tip_percentage);
   const total = cost - billDiscount + tip;
 
-  const unitsPerItem = items.map((item) => sum(participants.map((p) => (item.assignee_ids.includes(p.participant_id) ? unitsOf(item, p.participant_id) : 0))));
+  const splits = items.map(splitParts);
   // Every fraction below is a whole number of 1 / whole pesos, a denominator they all share, so none is ever approximate
-  const allUnits = unitsPerItem.reduce((product, units) => product * BigInt(units || 1), BigInt(1));
+  const allParts = splits.reduce((product, { outOf }) => product * outOf, BigInt(1));
   const costOr1 = BigInt(cost || 1);
   const subtotalOr1 = BigInt(subtotal || 1);
-  const whole = allUnits * costOr1 * subtotalOr1;
+  const whole = allParts * costOr1 * subtotalOr1;
   const round = (exact: bigint) => Number((exact * BigInt(2) + whole) / (whole * BigInt(2)));
 
   const parts = participants.map((participant) => {
-    const had = items.flatMap((item, i) => (item.assignee_ids.includes(participant.participant_id)
-      ? [{ ...amounts[i], part: (BigInt(unitsOf(item, participant.participant_id)) * whole) / BigInt(unitsPerItem[i]) }]
-      : []));
+    const had = splits.flatMap(({ of, outOf }, i) => {
+      const part = of.get(participant.participant_id);
+      return part === undefined ? [] : [{ ...amounts[i], part: (part * whole) / outOf }];
+    });
     let exact = BigInt(0);
     /** Adds a line to the exact share. Returns what it adds to the rounded one. */
     function add(line: bigint): number {
@@ -150,6 +154,6 @@ export function calculateShares({ items, participants, tip_percentage, discount_
     billDiscount,
     tip,
     total,
-    unassigned: { count: unitsPerItem.filter((units) => units === 0).length, amount: pending },
+    unassigned: { count: items.filter((item) => givenOf(item) < item.quantity).length, amount: pending },
   };
 }

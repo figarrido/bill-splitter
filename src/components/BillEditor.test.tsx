@@ -6,7 +6,7 @@ import es from '@/dictionaries/es';
 import BillEditor from './BillEditor';
 
 import type { EditedParticipant } from '@/lib/billStore';
-import type { Bill, ViewItem } from '@/types/index';
+import type { Assignment, Bill, ViewItem } from '@/types/index';
 
 const actions = vi.hoisted(() => ({
   updateBillName: vi.fn(),
@@ -294,44 +294,125 @@ it('picks who paid, and clears it, only for whoever asks', async () => {
   await waitFor(() => { expect(actions.updateBillPayer).toHaveBeenLastCalledWith(bill.bill_id, null); });
 });
 
+/** The line an amount is in. */
+const line = (amount: string) => screen.getByText(amount).closest('p');
+const saved = (assignment: Partial<Assignment>) => waitFor(() => {
+  expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', { split: 'equal', assignee_ids: [], units: {}, portions: {}, ...assignment });
+});
+const tap = (name: string | RegExp) => { fireEvent.click(screen.getByRole('button', { name })); };
+/** Opens "Quién pidió qué" and gives what there is of the Schop. */
+function assign(item: Partial<ViewItem>) {
+  edit([{ ...schop, ...item }]);
+  tap('Repartir');
+}
+
 it('assigns with one tap per participant, and warns until every item has somebody', async () => {
   edit([schop]);
   // 3.500 and 350 of tip
-  expect(screen.getByText('1 ítem sin asignar. Falta repartir $3.850, propina incluida.')).toBeInTheDocument();
+  expect(screen.getByText('1 ítem por repartir. Faltan $3.850, propina incluida.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
   const picker = within(screen.getByRole('group', { name: 'Schop' }));
   fireEvent.click(picker.getByRole('button', { name: 'Ana' }));
   fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
   expect(picker.getByRole('button', { name: 'Ana', pressed: true })).toBeInTheDocument();
-  expect(screen.getByText('Entre 2')).toBeInTheDocument();
-  expect(screen.queryByText(/sin asignar/i)).not.toBeInTheDocument();
-  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], {}); });
+  expect(line('$1.750')).toHaveTextContent('Entre 2: $1.750 cada uno');
+  expect(screen.queryByText(/sin asignar|por repartir/i)).not.toBeInTheDocument();
+  // One can't be split any other way
+  expect(screen.queryByRole('button', { name: /^(Partes iguales|Separar)/ })).not.toBeInTheDocument();
+  await saved({ assignee_ids: ['ana', 'benja'] });
   expect(screen.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument();
 });
 
-it('says who had how many only when asked, and goes back to an even split', async () => {
-  edit([{ ...schop, quantity: 3 }]);
-  fireEvent.click(screen.getByRole('button', { name: 'Repartir' }));
-  const picker = within(screen.getByRole('group', { name: 'Schop' }));
-  fireEvent.click(picker.getByRole('button', { name: 'Ana' }));
-  expect(screen.queryByRole('button', { name: 'No fue parejo' })).not.toBeInTheDocument();
-  fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
-  expect(picker.queryByRole('button', { name: /más para/ })).not.toBeInTheDocument();
+it('gives each their own, never more than there are, and says what is left', async () => {
+  assign({ quantity: 3, assignee_ids: ['ana', 'benja'] });
+  expect(line('$5.250')).toHaveTextContent('Entre 2: $5.250 cada uno');
+  tap('Cada uno lo suyo');
+  const ana = () => screen.getByRole('group', { name: /^Ana: / });
+  expect(ana()).toHaveAccessibleName('Ana: 1');
+  expect(ana()).toHaveTextContent('$3.500');
+  expect(screen.getByRole('status')).toHaveTextContent('Queda 1 · $3.500');
+  expect(screen.getByText('1 ítem por repartir. Faltan $3.850, propina incluida.')).toBeInTheDocument();
+  await saved({ split: 'units', assignee_ids: ['ana', 'benja'] });
 
-  fireEvent.click(screen.getByRole('button', { name: 'No fue parejo' }));
-  fireEvent.click(picker.getByRole('button', { name: 'Uno más para Ana' }));
-  expect(picker.getByRole('group', { name: 'Ana: 2' })).toBeInTheDocument();
-  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], { ana: 2 }); });
+  const plus = screen.getByRole('button', { name: 'Sumarle a Ana, tiene 1' });
+  plus.focus();
+  fireEvent.click(plus);
+  expect(ana()).toHaveAccessibleName('Ana: 2');
+  expect(ana()).toHaveTextContent('$7.000');
+  expect(screen.getByRole('status')).toHaveTextContent('Todo repartido');
+  expect(screen.queryByText(/por repartir/)).not.toBeInTheDocument();
+  await saved({ split: 'units', assignee_ids: ['ana', 'benja'], units: { ana: 2 } });
 
-  // One less than one is none: a plain chip again
-  fireEvent.click(picker.getByRole('button', { name: 'Quitar a Benja' }));
-  expect(picker.getByRole('button', { name: 'Benja', pressed: false })).toBeInTheDocument();
-  fireEvent.click(picker.getByRole('button', { name: 'Benja' }));
-  expect(picker.getByRole('group', { name: 'Benja: 1' })).toBeInTheDocument();
+  // The last one is given: every plus is off, and keeps the focus
+  expect(plus).toHaveFocus();
+  expect(plus).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(plus);
+  tap('Sumarle a Benja, tiene 1');
+  expect(ana()).toHaveAccessibleName('Ana: 2');
+  expect(screen.getByRole('group', { name: 'Benja: 1' })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Dividir parejo' }));
-  expect(picker.getByRole('button', { name: 'Ana', pressed: true })).toBeInTheDocument();
-  await waitFor(() => { expect(actions.setAssignees).toHaveBeenLastCalledWith('schop', ['ana', 'benja'], {}); });
+  // One less than one is none, and the focus stays with them
+  tap('Quitar a Benja');
+  expect(screen.getByRole('button', { name: 'Sumarle a Benja, tiene 0' })).toHaveFocus();
+  await saved({ split: 'units', assignee_ids: ['ana'], units: { ana: 2 } });
+});
+
+it('loses nothing by looking at another way, and carries on from what was changed', async () => {
+  assign({ quantity: 3, split: 'units', assignee_ids: ['ana', 'benja'], units: { ana: 2 } });
+  tap('Partes iguales');
+  await saved({ assignee_ids: ['ana', 'benja'] });
+  tap('Cada uno lo suyo');
+  expect(screen.getByRole('group', { name: 'Ana: 2' })).toBeInTheDocument();
+  tap('Partes iguales');
+  tap('Benja');
+  tap('Cada uno lo suyo');
+  expect(screen.getByRole('group', { name: 'Ana: 1' })).toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Benja: 0' })).toBeInTheDocument();
+  await saved({ split: 'units', assignee_ids: ['ana'] });
+});
+
+it('separates an item that groups shared, each portion with its own people, and puts it back together', async () => {
+  assign({ quantity: 2, price: 6000 });
+  tap(/^Separar por grupos/);
+  const portion = (n: number) => within(screen.getByRole('group', { name: `Schop, ${n} de 2` }));
+  fireEvent.click(portion(1).getByRole('button', { name: 'Ana' }));
+  expect(screen.getByText('Sin asignar')).toBeInTheDocument();
+  expect(screen.getByText('1 ítem por repartir. Faltan $6.600, propina incluida.')).toBeInTheDocument();
+  fireEvent.click(portion(2).getByRole('button', { name: 'Ana' }));
+  fireEvent.click(portion(2).getByRole('button', { name: 'Benja' }));
+  expect(line('$3.000')).toHaveTextContent('Entre 2: $3.000 cada uno');
+  expect(screen.queryByText(/sin asignar|por repartir/i)).not.toBeInTheDocument();
+  await saved({ split: 'portions', assignee_ids: ['ana', 'benja'], portions: { ana: [1, 2], benja: [2] } });
+  tap(/^Volver a juntar/);
+  // As it was before separating it
+  tap(/^Separar por grupos/);
+  expect(portion(2).getByRole('button', { name: 'Benja', pressed: true })).toBeInTheDocument();
+});
+
+it('says when the quantity no longer adds up, on both moments, until it is corrected', async () => {
+  edit([{ ...schop, quantity: 3, split: 'units', assignee_ids: ['ana', 'benja'], units: { ana: 2 } }]);
+  tap(/^Cantidad: 3/);
+  tap('Disminuir la cantidad');
+  expect(screen.getByText('Van 3 de 2: sobra 1. Arréglalo en «Quién pidió qué».')).toBeInTheDocument();
+  tap('Repartir');
+  expect(screen.getByRole('status')).toHaveTextContent('Van 3 de 2: sobra 1.');
+  // 7.000 between 3
+  expect(screen.getByRole('group', { name: 'Ana: 2' })).toHaveTextContent('$4.667');
+  expect(actions.setAssignees).not.toHaveBeenCalled();
+  tap('Restarle a Ana, tiene 2');
+  expect(screen.getByRole('status')).toHaveTextContent('Todo repartido');
+  await saved({ split: 'units', assignee_ids: ['ana', 'benja'] });
+});
+
+it('keeps in its place a portion that was one too many', () => {
+  assign({ quantity: 1, split: 'portions', assignee_ids: ['ana', 'benja'], portions: { ana: [1], benja: [2] } });
+  expect(screen.getByText('Van 2 de 1: sobra 1.')).toBeInTheDocument();
+  fireEvent.click(within(screen.getByRole('group', { name: 'Schop, 1 de 2' })).getByRole('button', { name: 'Ana' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Todo repartido');
+  const spare = within(screen.getByRole('group', { name: 'Schop, Sobraba' })).getByRole('button', { name: 'Ana' });
+  fireEvent.click(spare);
+  expect(spare).toHaveAttribute('aria-pressed', 'false');
+  expect(within(screen.getByRole('group', { name: 'Schop, 1 de 1' })).getByRole('button', { name: 'Benja', pressed: true })).toBeInTheDocument();
 });
 
 it('leads to the participants when there is nobody to assign to', () => {

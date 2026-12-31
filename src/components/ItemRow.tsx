@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 
 import DiscountField from '@/components/DiscountField';
 import FieldError from '@/components/FieldError';
+import { TooMany } from '@/components/Given';
 import PriceInput from '@/components/PriceInput';
 import Stepper from '@/components/Stepper';
 import Button from '@/components/ui/button';
@@ -126,6 +127,8 @@ export default function ItemRow({ item, discount, errors, open, raised, store, t
           />
         </div>
       ) : null}
+      {/* Last, so that it moves nothing the finger is on */}
+      <p aria-live="polite" className="type-small not-empty:pt-1 not-empty:pb-2"><TooMany item={item} t={t}> {t.items.fixTooMany}</TooMany></p>
     </li>
   );
 }

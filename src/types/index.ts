@@ -21,16 +21,25 @@ export type ItemParticipant = Database["public"]["Tables"]["item_participants"][
 
 /** How many units of an item each participant had, by id: only of those who had other than one. */
 export type Units = Partial<Record<string, number>>;
+/** Which portions of an item each participant shared, by id, from 1: only when it is split by portions. */
+export type Portions = Partial<Record<string, number[]>>;
+/** The ways to split an item: equally, by how many units each had, or each portion among its own people. */
+export type Split = "equal" | "units" | "portions";
+
+/** Who had an item and how it is split among them: saved together. */
+export interface Assignment {
+  assignee_ids: string[];
+  units?: Units;
+  /** Missing, like `portions`, while the database is behind the app: see `splitOf`. */
+  split?: Split;
+  portions?: Portions;
+}
 
 /**
- * An item enriched with the list of participant IDs assigned to it, and their units.
+ * An item enriched with who had it and how it is split.
  * Used in the bill editor and for summary calculation.
  */
-export type ItemWithAssignees = Item & {
-  assignee_ids: string[];
-  /** Missing while the database is behind the app. */
-  units?: Units;
-};
+export type ItemWithAssignees = Omit<Item, "split"> & Assignment;
 
 /** What the view link shows of a bill, as the database function `view_bill` returns it. */
 export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
@@ -38,7 +47,7 @@ export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
 export type Discount = Partial<Pick<Item, "discount_percentage" | "discount_amount">>;
 /** A bill's percentage can have a cap: the most it takes off. */
 export type BillDiscount = Partial<Pick<Bill, "discount_percentage" | "discount_amount" | "discount_cap">>;
-export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units"> & Discount;
+export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity"> & Assignment & Discount;
 /** How to pay a participant back, each one optional. Personal data: never in a log, a URL or the link preview. */
 export type PaymentDetails = Partial<Pick<
   Participant,
@@ -87,7 +96,7 @@ export interface BillShares {
   billDiscount: number;
   tip: number;
   total: number;
-  /** Items nobody has claimed, and what is pending because of them: their cost, less their part of the discount, and their tip. */
+  /** Items with something nobody has claimed, and what is pending because of it: its cost, less its part of the discount, and its tip. */
   unassigned: { count: number; amount: number };
 }
 
