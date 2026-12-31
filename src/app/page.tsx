@@ -4,6 +4,7 @@ import { getMyBills } from '@/actions/bill';
 import CreateBillForm from '@/components/CreateBillForm';
 import HomeHeader from '@/components/HomeHeader';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import Mascots from '@/components/Mascots';
 import MyBills, { NoBills } from '@/components/MyBills';
 import PageShell from '@/components/PageShell';
 import { BillListSkeleton } from '@/components/Skeletons';
@@ -20,8 +21,9 @@ export default async function Home() {
   const none = bills?.ok && bills.data.length === 0;
 
   return (
-    <PageShell>
-      <HomeHeader />
+    // On a narrow phone the mascots come in from past its edges
+    <PageShell className="overflow-x-clip">
+      <HomeHeader><Mascots /></HomeHeader>
 
       {none ? <NoBills t={t} /> : null}
 
