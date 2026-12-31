@@ -27,7 +27,9 @@ as $$
         'discount_percentage', i.discount_percentage, 'discount_amount', i.discount_amount,
         'assignee_ids', coalesce((select jsonb_agg(ip.participant_id) from public.item_participants ip where ip.item_id = i.item_id), '[]'),
         -- Only of those who had other than one
-        'units', coalesce((select jsonb_object_agg(ip.participant_id, ip.units) from public.item_participants ip where ip.item_id = i.item_id and ip.units <> 1), '{}')
+        'units', coalesce((select jsonb_object_agg(ip.participant_id, ip.units) from public.item_participants ip where ip.item_id = i.item_id and ip.units <> 1), '{}'),
+        'split', i.split,
+        'portions', coalesce((select jsonb_object_agg(ip.participant_id, ip.portions) from public.item_participants ip where ip.item_id = i.item_id and ip.portions is not null), '{}')
       ) order by i.created_at, i.item_id)
       from public.items i where i.bill_id = b.bill_id
     ), '[]')
@@ -49,22 +51,30 @@ $$;
 revoke execute on function public.view_bill_by_code(text) from public;
 grant execute on function public.view_bill_by_code(text) to anon, authenticated;
 
--- Replaces who had an item, and how many units each (the two lists go together), all or nothing.
--- It runs with the caller's rights: the policies let only the organizer. Anyone else gets an error, not a silent nothing.
-create or replace function public.set_item_participants(item uuid, participant_ids uuid[], units integer[]) returns void
+-- Replaces how an item is split and who had it, all or nothing: units goes with participant_ids, one each;
+-- portions says which ones each shared, by participant id. It runs with the caller's rights: the policies let only the
+-- organizer. Anyone else gets an error, not a silent nothing.
+-- With no split, as the app before it calls, units other than one say it.
+create or replace function public.set_item_participants(
+  item uuid, participant_ids uuid[], units integer[], split text default null, portions jsonb default '{}'
+) returns void
 language plpgsql security invoker set search_path = ''
 as $$
 begin
-  -- Locked, so that two saves of one item go one after the other
-  perform 1 from public.items i where i.item_id = item for update;
+  -- This locks the item too, so that two saves of it go one after the other
+  update public.items i
+    set split = coalesce(set_item_participants.split, case when 1 <> any (set_item_participants.units) then 'units' else 'equal' end)
+    where i.item_id = item;
   if not found then
     raise exception 'no such item among your bills' using errcode = 'insufficient_privilege';
   end if;
   delete from public.item_participants ip where ip.item_id = item;
-  insert into public.item_participants (item_id, participant_id, units)
-    select item, had.participant_id, had.units from unnest(participant_ids, units) as had(participant_id, units);
+  insert into public.item_participants (item_id, participant_id, units, portions)
+    select item, had.participant_id, had.units,
+      (select array_agg(n::integer) from jsonb_array_elements_text(set_item_participants.portions -> had.participant_id::text) n)
+    from unnest(participant_ids, set_item_participants.units) as had(participant_id, units);
 end
 $$;
 
-revoke execute on function public.set_item_participants(uuid, uuid[], integer[]) from public, anon;
-grant execute on function public.set_item_participants(uuid, uuid[], integer[]) to authenticated;
+revoke execute on function public.set_item_participants(uuid, uuid[], integer[], text, jsonb) from public, anon;
+grant execute on function public.set_item_participants(uuid, uuid[], integer[], text, jsonb) to authenticated;

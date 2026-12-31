@@ -57,7 +57,7 @@ select throws_ok($$select public.set_item_participants('a2000000-0000-0000-0000-
 select pg_temp.sign_in(null);
 select throws_ok($$select public.set_item_participants('a2000000-0000-0000-0000-000000000000', '{}', '{}')$$, '42501', null, 'nor can a visitor');
 reset role;
-select ok(not has_function_privilege('anon', 'public.set_item_participants(uuid, uuid[], integer[])', 'execute'), 'who can''t even call it');
+select ok(not has_function_privilege('anon', 'public.set_item_participants(uuid, uuid[], integer[], text, jsonb)', 'execute'), 'who can''t even call it');
 select is(pg_temp.had(), 'Caro 2, Dani 1', 'nothing changed');
 
 select pg_temp.sign_in('a0000000-0000-0000-0000-000000000000');
