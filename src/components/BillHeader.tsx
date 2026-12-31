@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from 'next/image';
 
-import mascots from '../../public/brand/mug-and-bottle.svg';
+import mascots from '../../public/brand/mascots.svg';
 import wordmark from '../../public/brand/wordmark.svg';
 
 export const Wordmark = () => <Image alt="Splitner" className="h-auto w-36" height={45} loading="eager" src={wordmark as StaticImageData} width={144} />;
