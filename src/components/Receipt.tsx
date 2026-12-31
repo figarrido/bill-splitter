@@ -5,8 +5,8 @@ import { type Dictionary } from '@/dictionaries/es';
 import { cn } from '@/lib/utils';
 import { type BillShares, type BillView, type ItemAmounts, type ParticipantShare, type ViewItem } from '@/types/index';
 import { formatCurrency } from '@/utils/calculations';
-import { unitsOf } from '@/utils/split';
-import { fill, formatDate } from '@/utils/text';
+import { givenOf, portionsOf, splitOf, unitsOf } from '@/utils/split';
+import { fill, formatDate, plural } from '@/utils/text';
 
 interface ReceiptProps {
   bill: BillView;
@@ -105,16 +105,32 @@ function Row({ item, amounts, mine, dimmed, participants, t }: RowProps) {
   );
 }
 
-/** Who had an item: "Diego ×2, Javi". */
+/** Who had an item: "Diego ×2, Javi", or who shared each one when it was separated by groups. */
 function Assignees({ item, participants, t }: Pick<RowProps, 'item' | 'participants' | 't'>) {
+  const namesOf = (ids: string[]) => participants.filter((p) => ids.includes(p.participant_id)).map((p) => p.name).join(', ');
   const had = participants.filter((p) => item.assignee_ids.includes(p.participant_id)).map(({ participant_id: id, name }) => ({ name, units: unitsOf(item, id) }));
   if (had.length === 0) {
     // With nobody on the bill, the bar has already said it
-    return participants.length > 0 ? <span className="inline-flex items-center gap-1 align-top"><TriangleAlert aria-hidden size={20} />{t.items.unassigned}</span> : null;
+    return participants.length > 0 ? <Unassigned>{t.items.unassigned}</Unassigned> : null;
   }
-  if (had.length > 1 && had.length === participants.length && had.every(({ units }) => units === 1)) {
+  if (splitOf(item) === 'portions') {
+    return portionsOf(item).map(({ number, ids }, i, { length: count }) => (
+      <span key={number} className="block">
+        {fill(t.items.portion, { number: i + 1, count })}: {ids.length > 0 ? namesOf(ids) : <Unassigned>{t.items.unassigned}</Unassigned>}
+      </span>
+    ));
+  }
+  const left = item.quantity - givenOf(item);
+  if (had.length > 1 && had.length === participants.length && left <= 0 && had.every(({ units }) => units === 1)) {
     return t.view.everyone;
   }
-  // A no-break space keeps a name and its ×2 together
-  return had.map(({ name, units }) => (units === 1 ? name : `${name}\u00a0×${units}`)).join(', ');
+  return (
+    <>
+      {/* A no-break space keeps a name and its ×2 together */}
+      {had.map(({ name, units }) => (units === 1 ? name : `${name}\u00a0×${units}`)).join(', ')}
+      {left > 0 ? <span className="block"><Unassigned>{plural(t.locale, left, t.items.left)}</Unassigned></span> : null}
+    </>
+  );
 }
+
+const Unassigned = ({ children }: { children: React.ReactNode }) => <span className="inline-flex items-center gap-1 align-top"><TriangleAlert aria-hidden size={20} />{children}</span>;

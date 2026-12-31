@@ -181,3 +181,38 @@ it('leads back to the names once they are out of sight', () => {
   expect(scrolled).toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Ana' })).toHaveFocus();
 });
+
+const payment = { payment_link: 'https://pagos.fintoc.com/beto', transfer_name: 'Beto Soto', transfer_rut: '12345678-5' };
+
+it('gives whoever owes the payer\'s details and payment link, in the bar', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.assign(window.navigator, { clipboard: { writeText } });
+  show({ payment });
+  expect(within(bar()).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(bar()).queryByRole('link')).not.toBeInTheDocument();
+  pick('Ana');
+  fireEvent.click(within(bar()).getByRole('button', { name: 'Copiar datos' }));
+  expect(writeText).toHaveBeenCalledWith('Nombre: Beto Soto\nRUT: 12.345.678-5');
+  expect(await within(bar()).findByRole('button', { name: '¡Copiado!' })).toBeInTheDocument();
+  expect(within(bar()).getByRole('link', { name: /pagos\.fintoc\.com/ })).toHaveAttribute('href', 'https://pagos.fintoc.com/beto');
+  pick('Beto');
+  expect(within(bar()).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(bar()).queryByRole('link')).not.toBeInTheDocument();
+});
+
+it('says who shared each one of an item separated by groups, and what is left of one', () => {
+  show({ items: [
+    { item_id: 'papas', name: 'Papas', price: 6000, quantity: 2, split: 'portions', assignee_ids: ['ana', 'beto', 'coti'], portions: { ana: [1], beto: [1], coti: [2] } },
+    { item_id: 'tabla', name: 'Tabla', price: 6000, quantity: 2, split: 'portions', assignee_ids: ['ana'], portions: { ana: [2] } },
+    { item_id: 'schop', name: 'Schop', price: 3500, quantity: 3, split: 'units', assignee_ids: ['ana', 'beto'], units: {} },
+    { item_id: 'fries', name: 'Fries', price: 4000, quantity: 1, split: 'portions', assignee_ids: ['ana', 'beto'], portions: { ana: [1], beto: [3] } },
+  ] });
+  expect(row('Papas')).toHaveTextContent(/^2Papas\$12\.0001 de 2: Ana, Beto2 de 2: Coti$/);
+  expect(row('Tabla')).toHaveTextContent(/^2Tabla\$12\.0001 de 2: Sin asignar2 de 2: Ana$/);
+  expect(row('Schop')).toHaveTextContent(/^3Schop\$10\.500Ana, BetoQueda 1$/);
+  // Its quantity was lowered: they count as on the edit screen
+  expect(row('Fries')).toHaveTextContent(/^1Fries\$4\.0001 de 2: Ana2 de 2: Beto$/);
+  pick('Coti');
+  expect(row('Papas')).toHaveTextContent('$6.000');
+  expect(row('Papas')).toHaveClass('bg-accent');
+});
