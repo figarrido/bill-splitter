@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import es from '@/dictionaries/es';
@@ -15,11 +15,13 @@ vi.mock('next/navigation', async () => {
   window.history.replaceState = (...args) => { replace(...args); listeners.forEach((listener) => { listener(); }); };
   return {
     usePathname: () => '/b/c1',
-    useRouter: () => ({}),
+    useRouter: () => ({ refresh: vi.fn() }),
     useSearchParams: () => new URLSearchParams(useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => window.location.search)),
   };
 });
 vi.mock('@/actions/language', () => ({ setLanguage: vi.fn() }));
+const { setSettled } = vi.hoisted(() => ({ setSettled: vi.fn() }));
+vi.mock('@/actions/participant', () => ({ setSettled }));
 
 let seen: (entries: { isIntersecting: boolean }[]) => void;
 vi.stubGlobal('IntersectionObserver', class {
@@ -28,7 +30,10 @@ vi.stubGlobal('IntersectionObserver', class {
   disconnect() { /* nothing to stop */ }
 });
 
-beforeEach(() => { window.history.replaceState(null, '', '/b/c1'); });
+beforeEach(() => {
+  window.history.replaceState(null, '', '/b/c1');
+  setSettled.mockReset().mockResolvedValue({ ok: true, data: null });
+});
 
 const participants = ['Ana', 'Beto', 'Coti'].map((name) => ({ participant_id: name.toLowerCase(), name }));
 /** Worked out by hand: 27.000 of items, 3.000 off the pizza, 10% tip of 2.700; 1.500 of the water is nobody's. */
@@ -215,4 +220,99 @@ it('says who shared each one of an item separated by groups, and what is left of
   pick('Coti');
   expect(row('Papas')).toHaveTextContent('$6.000');
   expect(row('Papas')).toHaveClass('bg-accent');
+});
+
+/** Ana's share is 12.200 and Coti's 8.350; Beto is the payer. */
+const paidBack = (amounts: Record<string, number>) => participants.map((p) => ({ ...p, settled_amount: amounts[p.participant_id] ?? null }));
+
+it('lets the organizer mark the picked participant as settled, and take it back', async () => {
+  show({ is_organizer: true });
+  expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  pick('Ana');
+  fireEvent.click(screen.getByRole('switch', { name: 'Marcar como pagado', checked: false }));
+  expect(setSettled).toHaveBeenLastCalledWith('ana', 12200);
+  expect(screen.getByRole('switch', { name: 'Pagado' })).toBeChecked();
+  expect(bar()).toHaveTextContent(/^Pagado a Beto\$12\.200$/);
+  expect(screen.getByRole('button', { name: 'Ana Pagado' })).toBeInTheDocument();
+  await act(async () => { await Promise.resolve(); });
+  fireEvent.click(screen.getByRole('switch'));
+  expect(setSettled).toHaveBeenLastCalledWith('ana', null);
+  expect(bar()).toHaveTextContent(/^Ana le debe a Beto\$12\.200$/);
+  await act(async () => { await Promise.resolve(); });
+});
+
+it('goes back and says so when it was not saved', async () => {
+  setSettled.mockResolvedValueOnce({ ok: false, error: 'unexpected' });
+  show({ is_organizer: true });
+  pick('Ana');
+  fireEvent.click(screen.getByRole('switch'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se guardó.');
+  expect(screen.getByRole('switch')).not.toBeChecked();
+  setSettled.mockRejectedValueOnce(new Error('offline'));
+  fireEvent.click(screen.getByRole('switch'));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await waitFor(() => { expect(screen.getByRole('alert')).toBeInTheDocument(); });
+  pick('Coti');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('has no switch for anybody else, for the payer, or with nothing to pay', () => {
+  const { unmount } = show();
+  pick('Ana');
+  expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  unmount();
+  show({ is_organizer: true, items: bill.items.slice(2) });
+  pick('Beto');
+  expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  pick('Ana');
+  expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+});
+
+it('shows everyone who has settled, and leaves them out of what the payer is still owed', () => {
+  show({ participants: paidBack({ ana: 12200 }) });
+  expect(screen.getByRole('button', { name: 'Ana Pagado' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Coti' })).toBeInTheDocument();
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^A Beto le deben\$8\.350$/);
+});
+
+it('says when everyone has paid the payer back', () => {
+  show({ participants: paidBack({ ana: 12200, coti: 8350 }) });
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^Ya le pagaron todo a Beto$/);
+});
+
+it('asks only for the difference when the bill grew after somebody settled', () => {
+  show({ is_organizer: true, participants: paidBack({ ana: 10000 }) });
+  pick('Ana');
+  expect(bar()).toHaveTextContent(/^Ana le debe a Beto\$2\.200$/);
+  expect(totals().slice(-3)).toEqual(['Total $12.200', 'Ya pagó −$10.000', 'Falta $2.200']);
+  fireEvent.click(screen.getByRole('switch', { name: 'Marcar como pagado' }));
+  expect(setSettled).toHaveBeenLastCalledWith('ana', 12200);
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^A Beto le deben\$8\.350$/);
+});
+
+it('puts the payment details away for whoever has settled, and keeps them for a difference', () => {
+  show({ payment, participants: paidBack({ ana: 12200, coti: 8000 }) });
+  pick('Ana Pagado');
+  expect(within(bar()).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(bar()).queryByRole('link')).not.toBeInTheDocument();
+  pick('Coti');
+  expect(bar()).toHaveTextContent('$350');
+  expect(within(bar()).getByRole('button', { name: 'Copiar datos' })).toBeInTheDocument();
+});
+
+it('says when somebody paid more than the bill asks for now', () => {
+  show({ participants: paidBack({ ana: 15000 }) });
+  pick('Ana Pagado');
+  expect(bar()).toHaveTextContent(/^Pagado a Beto\$15\.000$/);
+  expect(totals().slice(-3)).toEqual(['Total $12.200', 'Ya pagó −$15.000', 'Pagó de más $2.800']);
+});
+
+it('ignores the mark of whoever is the payer now', () => {
+  show({ is_organizer: true, participants: paidBack({ beto: 4500 }) });
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^A Beto le deben\$20\.550$/);
+  expect(totals().at(-1)).toBe('Total $4.500');
 });

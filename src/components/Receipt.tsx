@@ -4,7 +4,7 @@ import UnassignedWarning from '@/components/UnassignedWarning';
 import { type Dictionary } from '@/dictionaries/es';
 import { cn } from '@/lib/utils';
 import { type BillShares, type BillView, type ItemAmounts, type ParticipantShare, type ViewItem } from '@/types/index';
-import { formatCurrency } from '@/utils/calculations';
+import { formatCurrency, paidBack, stillOwed } from '@/utils/calculations';
 import { givenOf, portionsOf, splitOf, unitsOf } from '@/utils/split';
 import { fill, formatDate, plural } from '@/utils/text';
 
@@ -21,6 +21,8 @@ const RULE = 'border-t border-dashed border-input';
 export default function Receipt({ bill, shares, picked, t }: ReceiptProps) {
   const money = (amount: number) => formatCurrency(amount, t.locale);
   const { subtotal, itemDiscounts, billDiscount, tip } = picked ?? shares;
+  const paid = picked ? paidBack(picked, bill.payer_id) : null;
+  const missing = picked ? stillOwed(picked, bill.payer_id) : 0;
   const payer = bill.participants.find((p) => p.participant_id === bill.payer_id);
 
   return (
@@ -53,6 +55,12 @@ export default function Receipt({ bill, shares, picked, t }: ReceiptProps) {
           <Line amount={money(tip)} label={fill(t.view.tip, { percentage: bill.tip_percentage })} note={shares.itemDiscounts + shares.billDiscount > 0 ? t.view.beforeDiscounts : undefined} />
         ) : null}
         <Line amount={money(picked?.share ?? shares.total)} className="type-receipt-strong" label={t.view.total} />
+        {picked && paid !== null && paid !== picked.share ? (
+          <>
+            <Line amount={`−${money(paid)}`} label={t.view.paidBack} />
+            <Line amount={money(missing || paid - picked.share)} className="type-receipt-strong" label={missing > 0 ? t.view.missing : t.view.paidTooMuch} />
+          </>
+        ) : null}
       </dl>
       {payer && !picked ? <p className="type-small mt-4 text-center wrap-anywhere">{fill(t.view.paid, { name: payer.name })}</p> : null}
     </article>
