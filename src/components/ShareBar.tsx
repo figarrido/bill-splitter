@@ -1,3 +1,4 @@
+import { CopyDetails, PaymentLink } from '@/components/HowToPay';
 import { type Dictionary } from '@/dictionaries/es';
 import { type BillShares, type BillView, type ParticipantShare } from '@/types/index';
 import { formatCurrency } from '@/utils/calculations';
@@ -11,7 +12,7 @@ interface ShareBarProps {
 }
 
 /** What the picked participant owes and to whom. With no amount to give, one line that says why. */
-function summary({ bill, shares, picked, t }: ShareBarProps): { text: string; amount?: number } {
+function summary({ bill, shares, picked, t }: ShareBarProps): { text: string; amount?: number; owes?: boolean } {
   if (!picked) {
     return { text: bill.participants.length > 0 ? t.view.pick : t.view.noParticipants };
   }
@@ -24,27 +25,33 @@ function summary({ bill, shares, picked, t }: ShareBarProps): { text: string; am
   if (share === 0) {
     return { text: fill(t.view.owesNothing, { name }) };
   }
-  return { text: payer ? fill(t.view.owes, { name, payer: payer.name }) : fill(t.view.share, { name }), amount: share };
+  return { text: payer ? fill(t.view.owes, { name, payer: payer.name }) : fill(t.view.share, { name }), amount: share, owes: true };
 }
 
 /** Always at the bottom of the screen, and after the page's last line, which it never covers. */
 export default function ShareBar(props: ShareBarProps) {
-  const { text, amount } = summary(props);
+  const { text, amount, owes } = summary(props);
+  const details = owes ? props.bill.payment : undefined;
 
   return (
     <footer className="sticky bottom-0 bg-foreground pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-background [--ring:var(--background)]">
-      <div className="mx-auto flex min-h-13 max-w-content items-center justify-between gap-4 px-4">
-        <p aria-live="polite" className="min-w-0 wrap-anywhere">
-          {amount === undefined ? text : (
-            <>
-              <span className="type-small block text-bar-muted">{text}</span>
-              {/* Its key makes it enter again */}
-              <span key={props.picked?.participant.participant_id} className="type-share block animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
-                {formatCurrency(amount, props.t.locale)}
-              </span>
-            </>
-          )}
-        </p>
+      <div className="mx-auto max-w-content space-y-3 px-4">
+        {/* The button goes under the amount only when both don't fit */}
+        <div className="flex min-h-13 flex-wrap items-center gap-x-4 gap-y-2 max-[359px]:[&_button>svg]:hidden">
+          <p aria-live="polite" className="min-w-min flex-1 basis-0 wrap-anywhere">
+            {amount === undefined ? text : (
+              <>
+                <span className="type-small block text-bar-muted">{text}</span>
+                {/* Its key makes it enter again */}
+                <span key={props.picked?.participant.participant_id} className="type-share block whitespace-nowrap animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
+                  {formatCurrency(amount, props.t.locale)}
+                </span>
+              </>
+            )}
+          </p>
+          {details ? <CopyDetails details={details} t={props.t.payment} /> : null}
+        </div>
+        {details ? <PaymentLink details={details} t={props.t.payment} /> : null}
       </div>
     </footer>
   );

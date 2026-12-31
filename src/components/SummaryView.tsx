@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import BillHeader, { Wordmark } from '@/components/BillHeader';
+import HowToPay from '@/components/HowToPay';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
@@ -33,6 +34,8 @@ export default function SummaryView({ bill, code, t }: SummaryViewProps) {
     e.preventDefault();
     window.history.replaceState(null, '', id ? `?p=${id}` : window.location.pathname);
   }
+
+  const payer = bill.participants.find((p) => p.participant_id === bill.payer_id);
 
   const namesRef = useRef<HTMLFormElement>(null);
   const [namesInSight, setNamesInSight] = useState(true);
@@ -72,6 +75,7 @@ export default function SummaryView({ bill, code, t }: SummaryViewProps) {
         ) : null}
 
         <Receipt bill={bill} picked={picked} shares={shares} t={t} />
+        {payer && bill.payment ? <HowToPay details={bill.payment} payer={payer.name} t={t.payment} /> : null}
         <LanguageSwitch t={t} />
       </PageShell>
 
