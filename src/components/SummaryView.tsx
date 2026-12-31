@@ -31,6 +31,7 @@ export default function SummaryView({ bill: saved, code, t }: SummaryViewProps) 
   /** What was marked here: it shows at once and is saved behind. */
   const [marked, setMarked] = useState<Partial<Record<string, number | null>>>({});
   const [failedId, setFailedId] = useState<string>();
+  const [hops, setHops] = useState(false);
   const bill = useMemo(() => ({
     ...saved,
     participants: saved.participants.map((p) => ({ ...p, settled_amount: marked[p.participant_id] === undefined ? p.settled_amount : marked[p.participant_id] })),
@@ -50,6 +51,9 @@ export default function SummaryView({ bill: saved, code, t }: SummaryViewProps) 
   async function settle({ participant: { participant_id: id, settled_amount: before = null }, share }: ParticipantShare, settled: boolean) {
     const amount = settled ? share : null;
     setFailedId(undefined);
+    if (settled) {
+      setHops(true);
+    }
     setMarked((all) => ({ ...all, [id]: amount }));
     // A lost connection throws
     const result = await setSettled(id, amount).catch(() => ({ ok: false }));
@@ -81,7 +85,11 @@ export default function SummaryView({ bill: saved, code, t }: SummaryViewProps) 
   return (
     <div className="flex min-h-dvh flex-col">
       <PageShell className="min-h-0 flex-1 pt-4">
-        <BillHeader logo={<PageLink className="flex min-h-11 min-w-0 items-center" href="/"><Wordmark /></PageLink>}>
+        <BillHeader
+          hops={hops}
+          logo={<PageLink className="flex min-h-11 min-w-0 items-center" href="/"><Wordmark /></PageLink>}
+          onHopped={() => { setHops(false); }}
+        >
           {bill.is_organizer ? (
             <PageLink className={buttonVariants({ variant: 'link', className: 'ml-auto shrink-0' })} href={`/b/${code}/edit`}>{t.view.edit}</PageLink>
           ) : null}
