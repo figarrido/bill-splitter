@@ -9,7 +9,7 @@ Vector files with transparent backgrounds, sharp at any size, and one PNG made f
 | `mug.svg` | the mug alone | 497 × 562 | home page, empty states, view link's header |
 | `bottle.svg` | the bottle alone, with its glass and splashes | 537 × 652 | home page, empty states, view link's header |
 | `mascots.svg` | both, with the blob, stars, splashes and ground shadow; counts as one drawing | 2106 × 1356 | home page, empty states, view link's header |
-| `link-preview.png` | the wordmark over the pair, as it was before it was redrawn, on cream; not transparent | 1200 × 630 | preview card of shared links |
+| `link-preview-2.png` | the wordmark over `mascots.svg`, on cream; not transparent | 1200 × 630 | preview card of shared links |
 
 - **Light backgrounds only.** The lettering, outlines, arms and legs are ink, so they disappear on ink.
 - **Alternative text:** "Splitner" for the wordmark, empty (`alt=""`) for the mascots.
