@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(33);
 
 -- Signs in as this user, or as a visitor with no session. Both settings: CI's database starts without the auth
 -- service, and its older auth.uid() reads only request.jwt.claim.sub
@@ -60,6 +60,7 @@ select throws_ok($$insert into public.bills (name) values ('x')$$, '42501', null
 
 -- The view link
 select is(public.view_bill('b9000000-0000-0000-0000-000000000000')->>'name', 'Beto''s', 'with the token, a visitor sees the bill');
+select is((public.view_bill('b9000000-0000-0000-0000-000000000000')->>'created_at')::timestamptz, now(), 'and when it was made');
 select is(public.view_bill('b9000000-0000-0000-0000-000000000000')#>>'{items,0,assignee_ids,0}', 'b3000000-0000-0000-0000-000000000000', 'and who had each item');
 select is(public.view_bill('b9000000-0000-0000-0000-000000000000')->>'is_organizer', 'false', 'without being its organizer');
 select ok(public.view_bill('b9000000-0000-0000-0000-000000000000')::text not like '%b0000000-%', 'nor learning who is');
