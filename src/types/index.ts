@@ -58,6 +58,8 @@ export interface BillView extends BillDiscount {
   payment?: PaymentDetails | null;
   /** Missing while the database is behind the app. */
   payer_id?: string | null;
+  /** Missing while the database is behind the app. */
+  created_at?: string;
   name: string;
   tip_percentage: number;
   is_organizer: boolean;

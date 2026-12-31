@@ -1,0 +1,183 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import es from '@/dictionaries/es';
+
+import SummaryView from './SummaryView';
+
+import type { BillView } from '@/types/index';
+
+// Next's own: the hook follows `history.replaceState`
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const listeners = new Set<() => void>();
+  const replace = window.history.replaceState.bind(window.history);
+  window.history.replaceState = (...args) => { replace(...args); listeners.forEach((listener) => { listener(); }); };
+  return {
+    usePathname: () => '/b/c1',
+    useRouter: () => ({}),
+    useSearchParams: () => new URLSearchParams(useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => window.location.search)),
+  };
+});
+vi.mock('@/actions/language', () => ({ setLanguage: vi.fn() }));
+
+let seen: (entries: { isIntersecting: boolean }[]) => void;
+vi.stubGlobal('IntersectionObserver', class {
+  constructor(callback: typeof seen) { seen = callback; }
+  observe() { /* the test says what is in sight */ }
+  disconnect() { /* nothing to stop */ }
+});
+
+beforeEach(() => { window.history.replaceState(null, '', '/b/c1'); });
+
+const participants = ['Ana', 'Beto', 'Coti'].map((name) => ({ participant_id: name.toLowerCase(), name }));
+/** Worked out by hand: 27.000 of items, 3.000 off the pizza, 10% tip of 2.700; 1.500 of the water is nobody's. */
+const bill: BillView = {
+  name: 'Cumpleaños de Coti',
+  created_at: '2026-12-31T01:30:00Z',
+  tip_percentage: 10,
+  payer_id: 'beto',
+  is_organizer: false,
+  participants,
+  items: [
+    { item_id: 'pizza', name: 'Pizza', price: 15000, quantity: 1, discount_percentage: 20, assignee_ids: ['ana', 'beto', 'coti'] },
+    { item_id: 'schop', name: 'Schop', price: 3500, quantity: 3, assignee_ids: ['ana', 'coti'], units: { ana: 2 } },
+    { item_id: 'agua', name: 'Agua', price: 1500, quantity: 1, assignee_ids: [] },
+  ],
+};
+
+const show = (changes: Partial<BillView> = {}) => render(<SummaryView bill={{ ...bill, ...changes }} code="c1" t={es} />);
+const pick = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
+const bar = () => screen.getByRole('contentinfo');
+const row = (name: string) => screen.getByText(name).closest('li')!;
+const totals = () => screen.getAllByRole('term').map((term) => `${term.textContent} ${term.nextElementSibling!.textContent}`);
+
+it('shows the bill as a receipt, with its date in Chile and who had each item', () => {
+  show();
+  expect(screen.getByRole('heading', { name: 'Cumpleaños de Coti' }).nextElementSibling).toHaveTextContent('30 de diciembre de 2026');
+  expect(row('Pizza')).toHaveTextContent(/^1Pizza\$12\.000Todoscon 20% de descuento$/);
+  expect(row('Schop')).toHaveTextContent(/^3Schop\$10\.500Ana ×2, Coti$/);
+  expect(totals()).toEqual(['Consumo $24.000', 'Propina (10%)sobre el precio sin descuentos $2.700', 'Total $26.700']);
+  expect(screen.getByText('Pagó Beto')).toBeInTheDocument();
+});
+
+it('asks for a name in the bar until somebody is picked', () => {
+  show();
+  expect(bar()).toHaveTextContent(/^Elige tu nombre para ver tu parte$/);
+  expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('says how much the picked participant owes and to whom, and marks their items with their part', () => {
+  show();
+  pick('Ana');
+  expect(bar()).toHaveTextContent(/^Ana le debe a Beto\$12\.200$/);
+  expect(screen.getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'true');
+  expect(row('Pizza')).toHaveTextContent('1Pizza$4.000Todosde $12.000');
+  expect(row('Pizza')).toHaveClass('bg-accent');
+  expect(row('Schop')).toHaveTextContent('3Schop$7.000Ana ×2, Cotide $10.500');
+  expect(row('Agua')).toHaveClass('text-muted-foreground');
+  expect(row('Agua')).toHaveTextContent('$1.500');
+  expect(totals()).toEqual(['Lo de Ana $11.000', 'Propina (10%)sobre el precio sin descuentos $1.200', 'Total $12.200']);
+});
+
+it('says how much the payer is still owed', () => {
+  show();
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^A Beto le deben\$20\.550$/);
+});
+
+it('says the share without "le debe a" when nobody paid yet', () => {
+  show({ payer_id: null });
+  pick('Coti');
+  expect(bar()).toHaveTextContent(/^La parte de Coti\$8\.350$/);
+});
+
+it('says when there is nothing to pay, or to be owed', () => {
+  show({ items: [] });
+  expect(screen.getByText('Todavía no hay ítems en esta cuenta.')).toBeInTheDocument();
+  pick('Ana');
+  expect(bar()).toHaveTextContent(/^Ana no tiene nada que pagar$/);
+  pick('Beto');
+  expect(bar()).toHaveTextContent(/^A Beto no le deben nada$/);
+});
+
+it('shows the picked part of the bill discount', () => {
+  show({ discount_amount: 2400 });
+  expect(totals()[1]).toBe('Descuento −$2.400');
+  pick('Ana');
+  expect(totals()).toEqual(['Lo de Ana $11.000', 'Descuento −$1.100', 'Propina (10%)sobre el precio sin descuentos $1.200', 'Total $11.100']);
+});
+
+it('warns that the totals are incomplete while an item is unassigned', () => {
+  show();
+  expect(screen.getByText('1 ítem por repartir. Faltan $1.650, propina incluida.')).toBeInTheDocument();
+  expect(row('Agua')).toHaveTextContent('Sin asignar');
+});
+
+it('has no warning when every item is assigned', () => {
+  show({ items: bill.items.slice(0, 2) });
+  expect(screen.queryByText(/por repartir|sin asignar/i)).not.toBeInTheDocument();
+});
+
+it('has no chips when there are no participants, and the bar says so', () => {
+  show({ participants: [], payer_id: null, items: bill.items.slice(2) });
+  expect(screen.queryByRole('form', { name: 'Participantes' })).not.toBeInTheDocument();
+  expect(bar()).toHaveTextContent(/^Todavía no hay nadie en esta cuenta$/);
+});
+
+it('shows the edit link only to the organizer', () => {
+  const { unmount } = show();
+  expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument();
+  unmount();
+  show({ is_organizer: true });
+  expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/b/c1/edit');
+});
+
+it('keeps the pick in the address by id, never by name, and forgets it with "Todos"', () => {
+  show();
+  pick('Ana');
+  expect(window.location.search).toBe('?p=ana');
+  pick('Todos');
+  expect(window.location.href).toMatch(/\/b\/c1$/);
+  expect(bar()).toHaveTextContent('Elige tu nombre');
+});
+
+it('opens with the pick of its address, and with nobody when they are gone', () => {
+  window.history.replaceState(null, '', '/b/c1?p=ana');
+  const { unmount } = show();
+  expect(bar()).toHaveTextContent('Ana le debe a Beto');
+  unmount();
+  window.history.replaceState(null, '', '/b/c1?p=gone');
+  show();
+  expect(bar()).toHaveTextContent('Elige tu nombre');
+});
+
+it('works before its JavaScript arrives: each chip submits its id to the page', () => {
+  show();
+  const chip = screen.getByRole<HTMLButtonElement>('button', { name: 'Ana' });
+  expect([chip.type, chip.name, chip.value, chip.form!.method]).toEqual(['submit', 'p', 'ana', 'get']);
+});
+
+it('enters the amount again on each change of participant', () => {
+  show();
+  pick('Ana');
+  const amount = within(bar()).getByText('$12.200');
+  pick('Coti');
+  expect(amount).not.toBeInTheDocument();
+  expect(within(bar()).getByText('$8.350')).toHaveClass('animate-in');
+});
+
+it('leads back to the names once they are out of sight', () => {
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  show();
+  act(() => { seen([{ isIntersecting: false }]); });
+  expect(screen.getByRole('button', { name: 'Elige tu nombre' })).toBeInTheDocument();
+  act(() => { seen([{ isIntersecting: true }]); });
+  pick('Ana');
+  expect(screen.queryByRole('button', { name: 'Elegir otro nombre: Ana' })).not.toBeInTheDocument();
+  act(() => { seen([{ isIntersecting: false }]); });
+  pick('Elegir otro nombre: Ana');
+  expect(scrolled).toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Ana' })).toHaveFocus();
+});

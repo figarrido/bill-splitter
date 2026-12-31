@@ -119,6 +119,13 @@
   font: 700 1.75rem/1.1 var(--font-spline-sans-mono);
 }
 
+/* The receipt's bottom edge, torn off in teeth of 16 by 8. */
+@utility torn {
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 100% / 16px 8.5px repeat-x;
+}
+
 @layer base {
   * {
     @apply border-border;
