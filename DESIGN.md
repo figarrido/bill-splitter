@@ -113,10 +113,10 @@ The rest are derived from those hues, except `destructive`, a brick red kept apa
 | `background`, `foreground` | the page and its text; swapped in the bottom bar | pure black or white |
 | `card`, `popover`, `secondary` | the receipt, inputs, chips, menus, secondary buttons | |
 | `primary` | the main button's fill | text, icons, large areas |
-| `pink-soft` | a selected chip; the main button on hover and press; text selection | text |
+| `pink-soft` | a selected chip; a glass that was given; the line along separated portions; the main button on hover and press; text selection | text |
 | `accent` | the picked participant's items; hover on rows, menus and secondary buttons | the only sign of a state |
 | `pink-line` | the 2px underline of links | text of any size, the fill under text |
-| `warning` | the fill of a warning, under ink text; the beer in the loading glass, part of a drawing | text, borders, any other decoration |
+| `warning` | the fill of a warning, or of what is left to give out, under ink text; the beer in the loading glass, part of a drawing | text, borders, any other decoration |
 | `destructive` | errors and deleting | emphasis, amounts owed |
 | `muted`, `muted-foreground` | disabled fill; secondary text, placeholders, dimmed items | text on `pink-soft`, `primary`, `warning` |
 | `input` | borders that show where a control is, and the receipt's dashed rules | text |
@@ -233,8 +233,16 @@ underline, so it doesn't compete with the pink button.
 "more" button, no dropdown. A long name wraps inside its chip. Unselected: `card` with a 1px `input` border. Draw both borders
 inside the chip, so nothing moves when it is tapped.
 - *Edit screen* (several can be on): one tap per participant. A 20px icon at the start is always there, plus or check.
-  With two or more on, "No fue parejo" sits at the right of "Entre 2", over the chips: it turns each selected chip into its name and ×n
-  between two 48px buttons, minus and plus (at one, a cross that takes them off). "Dividir parejo" goes back to one each.
+  Over the chips, what each one pays: "Entre 2: $5.990 cada uno".
+- *"Partes iguales" or "Cada uno lo suyo"*: from a quantity of 2, two halves of a `card` box with a 1px `input` border, the
+  one in use in ink. The second says how many each had, on 56px chips: a minus (at one, a cross), the name and ×n over what they pay, and
+  a plus in an ink circle. With none, the whole chip gives the first. Each chip is always as wide as it can get, so its plus
+  never moves from under the finger. The number bounces on each tap.
+  Over them, one small glass per unit of the quantity, `pink-soft` once given, up to 24, and "Queda 1 · $3.500" on
+  `warning`, or a check and "Todo repartido". With none left, every plus is dashed.
+- *"Separar por grupos"*, a quiet link up to a quantity of 6, for groups that shared different ones: "1 de 2" and "2 de 2",
+  each with its amount and its own chips, along a 4px `pink-soft` line. "Volver a juntar" undoes it. Past 6 the list is too long to read.
+- *Too many*, after the quantity was lowered: "Van 3 de 2: sobra 1.", with the triangle, there and under the item in "La cuenta".
 - *View link* (one at a time): "Todos" first, no icon at the start. The check there means settled and goes after the name.
 
 **Receipt.** `card` on the page, 16px padding, the bill's name in `title` and the date under it, centered. Each item is
@@ -277,8 +285,9 @@ right-aligned, `inputMode="numeric"`, a fixed `$` at the left, whole pesos, grou
 A discount: the word at the left, then two chips, % and $, and the field with its unit inside; changing the unit keeps the number.
 Quantity and units: a number between two 48px buttons, minus and plus. An error goes under its field.
 
-**Warnings.** A `warning` box where the problem is, triangle first, in ink: "2 ítems sin asignar. Falta repartir
-$5.439, propina incluida." On the edit screen each such item also says "Sin asignar" with the triangle.
+**Warnings.** A `warning` box where the problem is, triangle first, in ink: "2 ítems por repartir. Faltan
+$5.439, propina incluida." On the edit screen an item nobody has also says "Sin asignar" with the triangle.
+Texts about an item never agree with it in gender: "Todo repartido", not "Repartidos los 2", which fails with "2 Papas fritas".
 
 **Empty states.** A `heading` that says what will be here, one sentence, and the button that fills it.
 
@@ -298,7 +307,8 @@ $5.439, propina incluida." On the edit screen each such item also says "Sin asig
 - A page that could not be read says so, with "Reintentar". Never an endless skeleton, never the technical reason.
 - A page's skeleton changes with the page. **Never add a `loading.tsx`**: see CLAUDE.md.
 
-**Motion.** 150ms ease-out for color changes. Besides the foam, one larger movement: the share rises 8px and fades in over 200ms when another
+**Motion.** 150ms ease-out for color changes. Besides the foam, two larger movements: a number that a tap just changed bounces
+(`animate-pop`: it grows from half its size in 280ms), and the share rises 8px and fades in over 200ms when another
 participant is picked. With `prefers-reduced-motion: reduce`, nothing moves.
 
 ### Illustrations
@@ -330,4 +340,4 @@ To review: list the files that use the brand images. Only the home page, the not
 - **Don't** add a color, size or font here without its contrast row.
 - **Don't** put white or cream text on any pink.
 - **Don't** use opacity to dim or disable.
-- **Don't** use gradients, colored glows, or a stripe down one side of a box.
+- **Don't** use gradients, colored glows, or a stripe down one side of a box (the line along separated portions is not a box).

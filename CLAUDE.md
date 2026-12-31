@@ -109,8 +109,9 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 - **Item discount**: `discount_percentage` or `discount_amount`, off the whole line; both null for none
 - **Bill discount**: the same two on the bill, and `discount_cap` for a percentage; off what the items cost after their own discounts
 - **Payer** (`bills.payer_id`): one of the bill's own participants or null; the database clears it when they are removed
+- **Split** (`items.split`): how an item is split among its assignees. `equal`; `units`, by how many of the quantity each had (`item_participants.units`); or `portions`, each one of the quantity equally among its own people (`item_participants.portions`, the numbers of those each shared, from 1). `set_item_participants` saves all of it together, all or nothing. The app and `view_bill` carry `units` only for whoever had other than one. Read it through `src/utils/split.ts`
+- **Quantity lowered after splitting**: units and portions beyond it stay in the database and split the cost in proportion; the edit screen says how many are too many. Never drop them
 - **Payment link and transfer details** (`participants.payment_link`, `transfer_*`): how to pay a participant back, personal data. They belong to the participant, not the bill, so they never show under another payer's name; `view_bill` gives only the payer's, as `payment`. Never put them in a log, an error, a URL or the link preview. `src/utils/payment.ts` checks each one, on the field and on the server, and `transferBlock` builds what "Copiar datos" copies
-- **Units** (`item_participants.units`): how many of an item each assignee had. `set_item_participants` saves an item's assignees and units together, all or nothing. The app and `view_bill` carry `units` only for whoever had other than one
 
 A bill lives at `/b/<code>` and `/b/<code>/edit`; build every link from `code`. `/bills/<share_token>`, sent before, redirects there for good: never remove it or `share_token`.
 

@@ -13,8 +13,12 @@ One line of a bill: a name, a unit price and a quantity.
 _Avoid_: Line, product, order
 
 **Units**:
-How much of an item one participant had, relative to the others who had it; the item's cost is split in proportion to units. One unit each unless stated.
-_Avoid_: Weight, portion, ratio
+How many of an item's quantity one participant had. Each costs the item's cost divided by its quantity; what nobody had is pending.
+_Avoid_: Weight, ratio
+
+**Portion**:
+One of an item's quantity when the item is separated because groups shared different ones (two plates of fries, one among three and the other among two). Each is split equally among its own participants.
+_Avoid_: Plate, group (in code)
 
 **Subtotal**:
 The sum of every item's unit price times its quantity, before discounts and tip.
@@ -59,7 +63,7 @@ The amount one participant owes the payer for a bill: their part of each item th
 _Avoid_: Balance, debt, portion
 
 **Pending amount**:
-What unassigned items cost, less their part of the bill discount, plus their part of the tip. It is in nobody's share: the shares plus the pending amount are the bill's total.
+What nobody has been assigned costs, whole items or some of their quantity, less their part of the bill discount, plus their part of the tip. It is in nobody's share: the shares plus the pending amount are the bill's total.
 _Avoid_: Remainder, missing amount, balance
 
 **Settled**:

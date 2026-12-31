@@ -17,8 +17,8 @@ CLP only for now: a price is a whole number of the currency's smallest unit, whi
 - **Live totals while editing** — running subtotal, tip, and total pinned in a
   sticky footer so you can check your input against the paper receipt.
 - **Per-item assignment** — add participants by name, then toggle chips to
-  assign each item to one or more of them; splits equally among assignees, or by
-  how many units each had.
+  assign each item to one or more of them; splits equally among assignees, by
+  how many units each had, or each portion among its own people.
 - **Discounts** — a percentage or a fixed amount, off one item or off the whole
   bill; the bill's percentage can have a cap ("30% off, up to $10.000").
 - **Proportional tip** — percentage-based (default 10%), on the subtotal before
