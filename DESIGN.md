@@ -242,6 +242,9 @@ quantity and name on the left and the amount on the right in `receipt`; under th
 had it ("Diego ×2, Javi", never breaking between a name and its ×2) and the discount or "de $27.000". Picking a participant turns their items to
 `receipt-row-mine` and the others to `receipt-row-dimmed`: a color, never opacity, so they stay readable. Totals come after a dashed rule.
 
+**How to pay.** On the view link, a `card` with each transfer detail, its label in `small` over it and a copy button at the right, then
+"Copiar datos" and the payment link, which always shows its whole domain. The RUT and the account number are in `money-input`.
+
 **Bottom bar.** Fixed, ink, full width, its content as wide as the page column; add `env(safe-area-inset-bottom)` to its
 padding, and the bar's height to the page's. First row: a `bar-label` line over the `share` amount, and the pink button on the right,
 with no outline; below 360px wide it loses its icon so both still fit. Then, only when the bill has one, the payment link
@@ -252,6 +255,9 @@ with no outline; below 360px wide it loses its icon so both still fit. Then, onl
 (participants, then items, then the tip), "Quién pidió qué" assigns it, with the participant picker under every item.
 - Who paid is a quiet "¿Quién pagó?" under the participants. It opens the names as chips, one at a time, with "Nadie todavía"
   last; once picked it closes and says "Pagó Beto".
+- Once somebody paid, a quiet "Agregar datos para transferir" under that opens the transfer details and the payment link: one
+  column, two from 640px. It closes only when nothing in it is wrong. The bank and the account type are the browser's own list
+  (`Select`), dressed as an input with a chevron at the right.
 - An item is one row: name, price and "×2", its quantity. Tapping the quantity opens what else an item has, under its row:
   minus and plus, its discount, and deleting. Once it has a discount, a `small` line under the row says how much. What applies to the whole bill goes with the subtotal and the tip: its
   discount is a quiet "Agregar descuento" until somebody asks for it. A percentage then shows "Tope (opcional)" under it.

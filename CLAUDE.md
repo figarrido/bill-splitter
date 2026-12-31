@@ -109,6 +109,7 @@ Domain terms are defined in `GLOSSARY.md`; use them in code, tickets and UI copy
 - **Item discount**: `discount_percentage` or `discount_amount`, off the whole line; both null for none
 - **Bill discount**: the same two on the bill, and `discount_cap` for a percentage; off what the items cost after their own discounts
 - **Payer** (`bills.payer_id`): one of the bill's own participants or null; the database clears it when they are removed
+- **Payment link and transfer details** (`participants.payment_link`, `transfer_*`): how to pay a participant back, personal data. They belong to the participant, not the bill, so they never show under another payer's name; `view_bill` gives only the payer's, as `payment`. Never put them in a log, an error, a URL or the link preview. `src/utils/payment.ts` checks each one, on the field and on the server, and `transferBlock` builds what "Copiar datos" copies
 - **Units** (`item_participants.units`): how many of an item each assignee had. `set_item_participants` saves an item's assignees and units together, all or nothing. The app and `view_bill` carry `units` only for whoever had other than one
 
 A bill lives at `/b/<code>` and `/b/<code>/edit`; build every link from `code`. `/bills/<share_token>`, sent before, redirects there for good: never remove it or `share_token`.
@@ -120,7 +121,7 @@ Amounts are integers in the currency's smallest unit (for CLP, the peso) and are
 ## Key Conventions
 
 - Read `DESIGN.md` before any interface work: its tokens, contrast pairs and illustration rules apply to every screen
-- Build screens from `PageShell` and `src/components/ui/` (`Button`, `Input`, `WrappingInput`, `NumberInput`, `Chip`, `ErrorMessage`, `Warning`), with DESIGN.md's colors and its text styles (`type-*` in `globals.css`). `pnpm lint` rejects Tailwind's own palette, colors written by hand, `text-xs` and `opacity-*`
+- Build screens from `PageShell` and `src/components/ui/` (`Button`, `Input`, `WrappingInput`, `Select`, `NumberInput`, `Chip`, `ErrorMessage`, `Warning`), with DESIGN.md's colors and its text styles (`type-*` in `globals.css`). `pnpm lint` rejects Tailwind's own palette, colors written by hand, `text-xs` and `opacity-*`
 - Server components by default, `'use client'` only when needed
 - API routes in `src/app/api/`
 - Server actions (`src/actions/`) return an `ActionResult`, whose `error` is a key of the dictionaries' `errors` (an unplanned error goes through `failed()`, which logs it), never throw, and never call `redirect` or `revalidatePath`: the caller decides what the person sees next
