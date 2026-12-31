@@ -3,8 +3,9 @@
 import { failed } from '@/lib/failed';
 import { sessionClient } from '@/lib/supabase';
 import { unitsOf } from '@/utils/calculations';
+import { PAYMENT_FIELDS, readPaymentField } from '@/utils/payment';
 
-import type { ActionResult, ItemWithAssignees, Participant, Units } from '@/types/index';
+import type { ActionResult, ItemWithAssignees, Participant, PaymentDetails, Units } from '@/types/index';
 
 /**
  * Fetches all participants for a bill, ordered by creation time (oldest first).
@@ -51,6 +52,37 @@ export async function addParticipant(billId: string, name: string, participantId
       return failed(result.error);
     }
     return { ok: true, data: result.data };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/**
+ * Updates how to pay a participant back: only the fields given, null or empty for none. Each one is checked,
+ * and stored in one form however it was typed.
+ */
+export async function updatePaymentDetails(participantId: string, details: PaymentDetails): Promise<ActionResult<null>> {
+  const patch: PaymentDetails = {};
+  // Only these: the call comes from a browser and could carry any other column
+  for (const field of PAYMENT_FIELDS.filter((name) => details[name] !== undefined)) {
+    const result = readPaymentField(field, details[field]);
+    if (result.error) {
+      return { ok: false, error: result.error };
+    }
+    patch[field] = result.value;
+  }
+  try {
+    const supabase = await sessionClient();
+    const result = await supabase
+      .from('participants')
+      .update(patch)
+      .eq('participant_id', participantId)
+      .select('participant_id')
+      .single();
+    if (result.error) {
+      return failed(result.error);
+    }
+    return { ok: true, data: null };
   } catch (err) {
     return failed(err);
   }

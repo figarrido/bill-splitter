@@ -2,18 +2,16 @@ import { describe, it, expect } from "vitest";
 
 import { calculateShares, formatCurrency } from "@/utils/calculations";
 
-import type { BillDiscount, BillShares, BillToSplit, ItemWithAssignees, Participant } from "@/types";
+import type { BillDiscount, BillShares, BillToSplit, ItemWithAssignees, ViewParticipant } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Test helpers
 // ---------------------------------------------------------------------------
 
-function makeParticipant(name: string, participant_id: string): Participant {
+function makeParticipant(name: string, participant_id: string): ViewParticipant {
   return {
     participant_id,
     name,
-    bill_id: "bill-1",
-    created_at: "2026-01-01T00:00:00Z",
   };
 }
 
@@ -41,7 +39,7 @@ const alice = makeParticipant("Alice", "zzz-alice-uuid");
 const bob = makeParticipant("Bob", "aaa-bob-uuid");
 const charlie = makeParticipant("Charlie", "mmm-charlie-uuid");
 
-function sharesOf(items: ItemWithAssignees[], participants: Participant[], tip_percentage = 0, rest: BillDiscount & Pick<BillToSplit, "payer_id"> = {}): BillShares {
+function sharesOf(items: ItemWithAssignees[], participants: ViewParticipant[], tip_percentage = 0, rest: BillDiscount & Pick<BillToSplit, "payer_id"> = {}): BillShares {
   return calculateShares({ items, participants, tip_percentage, ...rest });
 }
 

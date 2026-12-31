@@ -12,6 +12,8 @@ const bill: BillView = {
   tip_percentage: 10,
   is_organizer: false,
   participants: [{ participant_id: 'p1', name: 'Javiera' }],
+  payer_id: 'p1',
+  payment: { payment_link: 'https://fintoc.com/javi', transfer_name: 'Javiera Soto', transfer_rut: '12345678-5', transfer_bank: 'BancoEstado', transfer_account_number: '0098765' },
   items: [{ item_id: 'i1', name: 'Pisco sour', price: 18900, quantity: 2, assignee_ids: ['p1'] }],
 };
 
@@ -33,10 +35,10 @@ it("keeps everything but the bill's name out of the tags", async () => {
   viewBill.mockResolvedValue({ ok: true, data: bill });
   const tags = JSON.stringify(await billMetadata('t1'));
 
-  viewBill.mockResolvedValue({ ok: true, data: { ...bill, tip_percentage: 0, is_organizer: true, participants: [], items: [] } });
+  viewBill.mockResolvedValue({ ok: true, data: { ...bill, tip_percentage: 0, is_organizer: true, participants: [], items: [], payer_id: null, payment: null } });
 
   expect(JSON.stringify(await billMetadata('t1'))).toBe(tags);
-  expect(tags).not.toMatch(/Javiera|Pisco|18\.?900/);
+  expect(tags).not.toMatch(/Javiera|Pisco|18\.?900|fintoc|12\.?345|Estado|98765/);
 });
 
 it('says nothing about a bill it could not read, and keeps it out of search engines', async () => {

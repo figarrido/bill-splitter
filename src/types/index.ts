@@ -39,7 +39,14 @@ export type Discount = Partial<Pick<Item, "discount_percentage" | "discount_amou
 /** A bill's percentage can have a cap: the most it takes off. */
 export type BillDiscount = Partial<Pick<Bill, "discount_percentage" | "discount_amount" | "discount_cap">>;
 export type ViewItem = Pick<ItemWithAssignees, "item_id" | "name" | "price" | "quantity" | "assignee_ids" | "units"> & Discount;
+/** How to pay a participant back, each one optional. Personal data: never in a log, a URL or the link preview. */
+export type PaymentDetails = Partial<Pick<
+  Participant,
+  "payment_link" | "transfer_name" | "transfer_rut" | "transfer_bank" | "transfer_account_type" | "transfer_account_number" | "transfer_email"
+>>;
 export interface BillView extends BillDiscount {
+  /** How to pay the payer; null without one. Missing while the database is behind the app. */
+  payment?: PaymentDetails | null;
   /** Missing while the database is behind the app. */
   payer_id?: string | null;
   name: string;

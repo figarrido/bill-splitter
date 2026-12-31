@@ -12,7 +12,7 @@ export function digits(text: string, max: number): string {
 
 /** The fields of the page, in the order Enter goes through them. */
 export function pageFields(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('main :is(input, textarea)')].filter((field) => !field.closest('[hidden]'));
+  return [...document.querySelectorAll<HTMLElement>('main :is(input, textarea, select)')].filter((field) => !field.closest('[hidden]'));
 }
 
 /** Focuses a field and scrolls to it. The browser's own scroll knows nothing of the bar, and comes late on an iPhone. */

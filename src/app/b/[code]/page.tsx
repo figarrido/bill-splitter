@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import CopyButton from '@/components/CopyButton';
+import HowToPay from '@/components/HowToPay';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import PageLink from '@/components/PageLink';
 import PageShell from '@/components/PageShell';
@@ -61,6 +62,8 @@ export default async function SummaryPage({ params }: SummaryPageProps) {
 
         {/* Unassigned warning banner */}
         <UnassignedWarning t={t} unassigned={unassigned} />
+
+        {payer && bill.payment ? <HowToPay details={bill.payment} payer={payer.name} t={t.payment} /> : null}
 
         {/* Per-participant cards */}
         {participants.length === 0 ? (

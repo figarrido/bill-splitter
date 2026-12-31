@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 
 import FieldError from '@/components/FieldError';
 import PayerPicker from '@/components/PayerPicker';
+import PaymentForm from '@/components/PaymentForm';
 import Button from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { type Dictionary } from '@/dictionaries/es';
@@ -13,6 +14,7 @@ import { type BillState, type BillStore } from '@/lib/billStore';
 import { focusField, leaves, moveOnEnter } from '@/lib/fields';
 import { cn } from '@/lib/utils';
 import { type ErrorCode } from '@/types/index';
+import { PAYMENT_FIELDS } from '@/utils/payment';
 import { capitalize, fill } from '@/utils/text';
 
 interface ParticipantsSectionProps {
@@ -27,6 +29,8 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
   // The fields on the page, by number: one, or for an instant the used one and the next
   const [fields, setFields] = useState([0]);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const payer = bill.participants.find((p) => p.participant_id === bill.payer_id);
 
   function add() {
     const problem = name.trim() ? store.addParticipant(capitalize(name.trim())) : 'emptyParticipantName';
@@ -60,7 +64,8 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
       {bill.participants.length > 0 ? (
         <ul className="mb-2 flex flex-wrap gap-2">
           {bill.participants.map(({ participant_id: id, name: added }) => {
-            const saveError = bill.errors[`${id}.name`];
+            // Whoever is not the payer has no form to say it in
+            const saveError = ['name', ...(id === bill.payer_id ? [] : PAYMENT_FIELDS)].map((field) => bill.errors[`${id}.${field}`]).find(Boolean);
             return (
               <li key={id} className="max-w-full">
                 <span className={cn('type-label flex min-h-12 w-fit max-w-full items-center rounded-full border border-input bg-card pl-4', saveError && 'border-2 border-destructive')}>
@@ -126,6 +131,7 @@ export default function ParticipantsSection({ bill, store, t }: ParticipantsSect
       </div>
       <FieldError error={error} id="participant-name-error" t={t} onRetry={store.retry} />
       {bill.participants.length > 0 ? <PayerPicker bill={bill} store={store} t={t} /> : null}
+      {payer ? <PaymentForm key={payer.participant_id} bill={bill} payer={payer} store={store} t={t} /> : null}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react';
+
 import { cn } from '@/lib/utils';
 
 const field = [
@@ -24,5 +26,15 @@ export function WrappingInput({ className, onValueChange, ...props }: WrappingIn
       onChange={(e) => { onValueChange(e.target.value.replace(/\s*\n\s*/g, ' ')); }}
       {...props}
     />
+  );
+}
+
+/** The browser's own list, which on a phone is the best one, dressed as a field. */
+export function Select({ className, ...props }: React.ComponentProps<'select'>) {
+  return (
+    <span className="relative block">
+      <select className={cn(field, 'h-12 appearance-none pr-10', className)} {...props} />
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-3.5 right-3" size={20} />
+    </span>
   );
 }

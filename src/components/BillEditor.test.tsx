@@ -5,6 +5,7 @@ import es from '@/dictionaries/es';
 
 import BillEditor from './BillEditor';
 
+import type { EditedParticipant } from '@/lib/billStore';
 import type { Bill, ViewItem } from '@/types/index';
 
 const actions = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ const actions = vi.hoisted(() => ({
   addParticipant: vi.fn(),
   deleteParticipant: vi.fn(),
   setAssignees: vi.fn(),
+  updatePaymentDetails: vi.fn(),
 }));
 vi.mock('@/actions/bill', () => actions);
 vi.mock('@/actions/item', () => actions);
@@ -41,7 +43,7 @@ beforeEach(() => {
 const people = ['Ana', 'Benja'].map((name) => ({ participant_id: name.toLowerCase(), name, bill_id: 'b1', created_at: '' }));
 const schop: ViewItem = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: [] };
 
-const edit = (items: ViewItem[] = [], participants = people) =>
+const edit = (items: ViewItem[] = [], participants: EditedParticipant[] = people) =>
   render(<BillEditor bill={bill} items={items} participants={participants} t={es} />);
 const focused = () => document.activeElement as HTMLInputElement;
 /** Types in the field in use, as a keyboard does. */
@@ -408,4 +410,121 @@ it('gives each participant a new field, which is what turns capitals on in an iP
   type('pablo');
   enter();
   expect(screen.getByRole('button', { name: 'Quitar a Pablo' })).toBeInTheDocument();
+});
+
+const details = () => screen.getByRole('button', { name: /datos para transferir/i });
+const payer = (id: string) => { bill.payer_id = id; };
+
+it('asks how to pay the payer back only when somebody opens it, and Enter goes through all of it', async () => {
+  edit([schop]);
+  expect(screen.queryByRole('button', { name: /datos para transferir/i })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '¿Quién pagó?' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ana' }));
+  // Closed, it is not in the way: Enter goes on to the items
+  participantField().focus();
+  enter();
+  expect(focused()).toHaveValue('Schop');
+
+  fireEvent.click(details());
+  expect(focused()).toBe(screen.getByLabelText('Nombre y apellido'));
+  type('Ana Soto');
+  enter();
+  type('123456785');
+  enter();
+  expect(screen.getByLabelText('RUT')).toHaveValue('12.345.678-5');
+  expect(focused()).toBe(screen.getByLabelText('Banco'));
+  type('BancoEstado');
+  enter();
+  expect(focused()).toBe(screen.getByLabelText('Tipo de cuenta'));
+  type('rut');
+  enter();
+  // The number of a Cuenta RUT is the RUT
+  expect(focused()).toBe(screen.getByLabelText('Número de cuenta'));
+  expect(focused()).toHaveValue('12345678');
+  type('00-99');
+  enter();
+  type('ana@example.com');
+  enter();
+  type('https://fintoc.com/ana');
+  enter();
+  expect(focused()).toHaveValue('Schop');
+  await waitFor(() => {
+    expect(Object.assign({}, ...actions.updatePaymentDetails.mock.calls.map(([, patch]) => patch as object))).toEqual({
+      transfer_name: 'Ana Soto', transfer_rut: '12345678-5', transfer_bank: 'BancoEstado', transfer_account_type: 'rut',
+      transfer_account_number: '0099', transfer_email: 'ana@example.com', payment_link: 'https://fintoc.com/ana',
+    });
+  });
+});
+
+it('says what is wrong under its field, saves nothing of it, and does not close over it', () => {
+  payer('ana');
+  edit();
+  fireEvent.click(details());
+  screen.getByLabelText('RUT').focus();
+  type('12345678-4');
+  // An iPhone leaves the focus in the field when a button is tapped
+  fireEvent.click(details());
+  expect(screen.getByLabelText('RUT')).toBeVisible();
+  expect(screen.getByLabelText('RUT')).toHaveAccessibleDescription(es.errors.invalidRut);
+  screen.getByLabelText('Link de pago').focus();
+  type('http://fintoc.com');
+  enter();
+  expect(screen.getByLabelText('Link de pago')).toHaveAccessibleDescription(es.errors.invalidLink);
+  expect(actions.updatePaymentDetails).not.toHaveBeenCalled();
+});
+
+it('takes a bank that is not in the list', async () => {
+  payer('ana');
+  edit([], [{ ...people[0], transfer_bank: 'Banco del Barrio' }]);
+  fireEvent.click(details());
+  expect(screen.getByLabelText('Banco')).toHaveDisplayValue('Otro banco');
+  expect(screen.getByLabelText('Nombre del banco')).toHaveValue('Banco del Barrio');
+  fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'BCI' } });
+  expect(screen.queryByLabelText('Nombre del banco')).not.toBeInTheDocument();
+  await waitFor(() => { expect(actions.updatePaymentDetails).toHaveBeenLastCalledWith('ana', { transfer_bank: 'BCI' }); });
+  fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'other' } });
+  screen.getByLabelText('Nombre del banco').focus();
+  type('Caja Vecina');
+  enter();
+  await waitFor(() => { expect(actions.updatePaymentDetails).toHaveBeenLastCalledWith('ana', { transfer_bank: 'Caja Vecina' }); });
+});
+
+it('saves what the browser fills in a field that is not in use', async () => {
+  payer('ana');
+  edit();
+  fireEvent.click(details());
+  fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } });
+  await waitFor(() => { expect(actions.updatePaymentDetails).toHaveBeenCalledWith('ana', { transfer_email: 'ana@example.com' }); });
+});
+
+it("never shows one participant's details under another's name", () => {
+  payer('ana');
+  edit([], [{ ...people[0], transfer_name: 'Ana Soto', transfer_rut: '12345678-5' }, people[1]]);
+  fireEvent.click(details());
+  // Wrong and not saved: it goes away with her too
+  screen.getByLabelText('RUT').focus();
+  type('9');
+  fireEvent.click(screen.getByRole('button', { name: 'Pagó Ana' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Benja' }));
+  expect(details()).toHaveTextContent('Agregar datos para transferir');
+  fireEvent.click(details());
+  expect(screen.getByLabelText('Nombre y apellido')).toHaveValue('');
+  expect(screen.getByLabelText('RUT')).toHaveValue('');
+  expect(screen.queryByDisplayValue(/Soto|12\.345/)).not.toBeInTheDocument();
+});
+
+it('opens by itself when a detail was not saved, and says so on the participant once they are not the payer', async () => {
+  payer('ana');
+  actions.updatePaymentDetails.mockResolvedValue({ ok: false, error: 'unexpected' });
+  edit([], [{ ...people[0], transfer_name: 'Ana Soto' }, people[1]]);
+  fireEvent.click(details());
+  screen.getByLabelText('Correo').focus();
+  type('ana@example.com');
+  fireEvent.click(details());
+  await waitFor(() => { expect(screen.getByLabelText('Correo')).toHaveAccessibleDescription(es.errors.notSaved); });
+  expect(screen.getByLabelText('Correo')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Pagó Ana' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Benja' }));
+  expect(screen.getByText(es.errors.notSaved)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
 });
