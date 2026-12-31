@@ -40,7 +40,7 @@ beforeEach(() => {
   }
 });
 
-const people = ['Ana', 'Benja'].map((name) => ({ participant_id: name.toLowerCase(), name, bill_id: 'b1', created_at: '' }));
+const people = ['Ana', 'Benja'].map((name) => ({ participant_id: name.toLowerCase(), name, bill_id: 'b1', created_at: '', settled_amount: null }));
 const schop: ViewItem = { item_id: 'schop', name: 'Schop', price: 3500, quantity: 1, assignee_ids: [] };
 
 const edit = (items: ViewItem[] = [], participants: EditedParticipant[] = people) =>

@@ -89,6 +89,28 @@ export async function updatePaymentDetails(participantId: string, details: Payme
 }
 
 /**
+ * Marks a participant as settled with the amount they paid back, or as not settled with null.
+ */
+export async function setSettled(participantId: string, amount: number | null): Promise<ActionResult<null>> {
+  if (amount !== null && (!Number.isInteger(amount) || amount < 0)) {
+    return { ok: false, error: 'unexpected' };
+  }
+  try {
+    const supabase = await sessionClient();
+    const { error } = await supabase
+      .from('participants')
+      .update({ settled_amount: amount })
+      .eq('participant_id', participantId)
+      // An error when it changes nothing: the policies hide a participant from everyone but the organizer
+      .select('participant_id')
+      .single();
+    return error ? failed(error) : { ok: true, data: null };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/**
  * Deletes a participant by participantId.
  * DB ON DELETE CASCADE on item_participants.participant_id clears their assignment rows automatically.
  */

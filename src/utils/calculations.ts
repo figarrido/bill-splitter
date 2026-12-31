@@ -12,6 +12,20 @@ export function partOf(amount: number, part: bigint, outOf: bigint): number {
   return Number((BigInt(amount) * part * BigInt(2) + outOf) / (outOf * BigInt(2)));
 }
 
+/** What a participant has paid the payer back, or null when nobody marked it. The payer pays nobody back. */
+export function paidBack({ participant }: ParticipantShare, payerId?: string | null): number | null {
+  return participant.participant_id === payerId ? null : participant.settled_amount ?? null;
+}
+
+/** What a participant still has to pay back. More than zero for whoever settled a share that has grown since. */
+export function stillOwed(part: ParticipantShare, payerId?: string | null): number {
+  return Math.max(0, part.share - (paidBack(part, payerId) ?? 0));
+}
+
+export function isSettled(part: ParticipantShare, payerId?: string | null): boolean {
+  return paidBack(part, payerId) !== null && stillOwed(part, payerId) === 0;
+}
+
 /** A percentage of an amount, to the nearest peso, half up. Whole numbers until the end: 0.29 × 50 falls short of 14.5. */
 function percentOf(amount: number, percentage: number): number {
   return Math.floor((amount * percentage + 50) / 100);

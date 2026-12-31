@@ -42,7 +42,10 @@ export interface Assignment {
 export type ItemWithAssignees = Omit<Item, "split"> & Assignment;
 
 /** What the view link shows of a bill, as the database function `view_bill` returns it. */
-export type ViewParticipant = Pick<Participant, "participant_id" | "name">;
+export type ViewParticipant = Pick<Participant, "participant_id" | "name"> & {
+  /** What their share was when the organizer marked them as settled. Null for not; missing while the database is behind the app. */
+  settled_amount?: number | null;
+};
 /** A percentage, an amount or none. Missing while the database is behind the app. */
 export type Discount = Partial<Pick<Item, "discount_percentage" | "discount_amount">>;
 /** A bill's percentage can have a cap: the most it takes off. */

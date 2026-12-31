@@ -64,7 +64,15 @@ const es = {
     owes: '{name} le debe a {payer}',
     share: 'La parte de {name}',
     owesNothing: '{name} no tiene nada que pagar',
+    settle: 'Marcar como pagado',
+    settled: 'Pagado',
+    settledWith: 'Pagado a {payer}',
+    /** What they paid back, when their share is another now. */
+    paidBack: 'Ya pagó',
+    missing: 'Falta',
+    paidTooMuch: 'Pagó de más',
     owed: 'A {name} le deben',
+    owedAllBack: 'Ya le pagaron todo a {name}',
     owedNothing: 'A {name} no le deben nada',
   },
   copyLink: {
