@@ -51,6 +51,10 @@ alter table public.bills
   add constraint bills_payer_id_fkey foreign key (bill_id, payer_id)
   references public.participants(bill_id, participant_id) on delete set null (payer_id);
 
+-- Constraint: what a participant paid back is never negative
+alter table public.participants
+  add constraint participants_settled_amount_nonneg check (settled_amount >= 0);
+
 -- Constraint: whoever had an item had at least one unit
 alter table public.item_participants
   add constraint item_participants_units_positive check (units >= 1);
