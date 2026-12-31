@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"participants": {
                   Row: {
-                    "bill_id": string,"created_at": string,"name": string,"participant_id": string,"payment_link": string | null,"transfer_account_number": string | null,"transfer_account_type": string | null,"transfer_bank": string | null,"transfer_email": string | null,"transfer_name": string | null,"transfer_rut": string | null
+                    "bill_id": string,"created_at": string,"name": string,"participant_id": string,"payment_link": string | null,"settled_amount": number | null,"transfer_account_number": string | null,"transfer_account_type": string | null,"transfer_bank": string | null,"transfer_email": string | null,"transfer_name": string | null,"transfer_rut": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_id": string,"created_at"?: string,"name": string,"participant_id"?: string,"payment_link"?: string | null,"transfer_account_number"?: string | null,"transfer_account_type"?: string | null,"transfer_bank"?: string | null,"transfer_email"?: string | null,"transfer_name"?: string | null,"transfer_rut"?: string | null
+                    "bill_id": string,"created_at"?: string,"name": string,"participant_id"?: string,"payment_link"?: string | null,"settled_amount"?: number | null,"transfer_account_number"?: string | null,"transfer_account_type"?: string | null,"transfer_bank"?: string | null,"transfer_email"?: string | null,"transfer_name"?: string | null,"transfer_rut"?: string | null
                   }
                   Update: {
-                    "bill_id"?: string,"created_at"?: string,"name"?: string,"participant_id"?: string,"payment_link"?: string | null,"transfer_account_number"?: string | null,"transfer_account_type"?: string | null,"transfer_bank"?: string | null,"transfer_email"?: string | null,"transfer_name"?: string | null,"transfer_rut"?: string | null
+                    "bill_id"?: string,"created_at"?: string,"name"?: string,"participant_id"?: string,"payment_link"?: string | null,"settled_amount"?: number | null,"transfer_account_number"?: string | null,"transfer_account_type"?: string | null,"transfer_bank"?: string | null,"transfer_email"?: string | null,"transfer_name"?: string | null,"transfer_rut"?: string | null
                   }
                   Relationships: [
                     {
